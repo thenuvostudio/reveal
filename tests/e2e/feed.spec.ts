@@ -168,14 +168,13 @@ test.describe("page turns glide", () => {
     expect(frames.at(-1)!.snap).toContain("mandatory");
   });
 
-  test("fast scrolling never shows a dark bar: pages are painted ahead, and the feed behind them is tinted to the coming page", async ({ page }) => {
-    await seed(page);
-    await page.click("#allBtn");
+  test("fast scrolling never shows a dark bar: pages are painted ahead, and the layer behind them is tinted to the coming page", async ({ page }) => {
+    await seed(page); // random: pages from different books, so different colours
     // the browser may paint pages before they come on screen
     expect(await page.locator(".page[data-pi]").first().evaluate((el) => getComputedStyle(el).contentVisibility)).toBe("visible");
     const colours = () => page.evaluate(() => {
       const f = document.getElementById("feed")!, c = (i: number) => getComputedStyle(f.children[i]).backgroundColor;
-      return { feed: getComputedStyle(f).backgroundColor, p0: c(0), p1: c(1), p2: c(2) };
+      return { feed: getComputedStyle(document.getElementById("feedTint")!).backgroundColor, p0: c(0), p1: c(1), p2: c(2) };
     });
     const scrollTo = (pages: number) => page.evaluate(async (y) => {
       const f = document.getElementById("feed")!;
@@ -192,6 +191,22 @@ test.describe("page turns glide", () => {
     expect((await colours()).feed).toBe(c.p2);
     await scrollTo(0.7); // going up: page 0 is coming in from the top
     expect((await colours()).feed).toBe(c.p0);
+  });
+
+  test("in All, every page has the same background, whichever book its quotes come from", async ({ page }) => {
+    await seed(page);
+    await page.click("#allBtn");
+    const pages = page.locator(".page[data-pi]");
+    await expect(pages.first()).toHaveClass(/bg-all/);
+    const bgs = await pages.evaluateAll((els) => els.map((el) => {
+      const cs = getComputedStyle(el);
+      return cs.backgroundImage + "|" + cs.backgroundColor + "|" + el.className.includes("bgb-");
+    }));
+    expect(bgs.length).toBeGreaterThan(3);
+    expect(new Set(bgs).size).toBe(1);
+    expect(bgs[0]).toContain("|false");
+    await page.click("#diceBtn"); // other modes still show each book's own background
+    expect(await page.locator(".page[data-pi][class*='bgb-']").count()).toBeGreaterThan(0);
   });
 
   test("pressing again mid-turn carries on to the page after", async ({ page }) => {

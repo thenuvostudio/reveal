@@ -383,3 +383,18 @@ test.describe("layout", () => {
     await expect(page.locator(".slot[data-id]")).toHaveCount(63); // every quote is back (390 px loads with the phone default of two per page)
   });
 });
+
+test("the import button's sparkles animate only transform and opacity, on their own elements (so the GPU runs them and fast scrolls don't flicker)", async ({ page }) => {
+  await seed(page);
+  const anims = await page.evaluate(() => document.getAnimations()
+    .filter((a) => (a.effect as KeyframeEffect).target?.closest?.("#importBtn"))
+    .map((a) => {
+      const e = a.effect as KeyframeEffect;
+      return { tag: e.target!.tagName.toLowerCase(), props: [...new Set(e.getKeyframes().flatMap((k) => Object.keys(k).filter((p) => !["offset", "easing", "composite", "computedOffset"].includes(p))))] };
+    }));
+  expect(anims).toHaveLength(2);
+  for (const a of anims) {
+    expect(a.tag).toBe("span"); // not a path inside the svg: those can't be animated off the main thread
+    expect(a.props.every((p) => p === "transform" || p === "opacity")).toBe(true);
+  }
+});

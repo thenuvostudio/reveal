@@ -79,6 +79,11 @@ export function bgStyles(lib: Library, palette: Palette | null = null): string {
     const g = gradOf("b", b, palette);
     css += `.bgb-${cls(b.id)}{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}\n`;
   });
+  // All: one background for every page, from the colour set if a theme is on (under Original, .bg-all in globals.css)
+  if (palette) {
+    const g = paletteGradient(palette, "all");
+    css += `.page.bg-all{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}\n`;
+  }
   // folders only have a swatch in lists: the colour the reader picked (it wins over the theme), else an automatic gradient
   lib.folders.forEach((f) => {
     const hex = normalizeHex(f.color);

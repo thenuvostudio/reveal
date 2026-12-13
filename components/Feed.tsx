@@ -113,6 +113,9 @@ const Slot = memo(function Slot({ h, title, folder, pos, selected, ts, weight }:
   );
 });
 
+/** Firefox fills a not-yet-painted part of a scrolling box with the box's own background colour (see onScroll). */
+const FILLS_WITH_OWN_BG = typeof document !== "undefined" && "MozAppearance" in document.documentElement.style;
+
 /** A height change smaller than this at the same width is a phone's toolbar showing or hiding. */
 const TOOLBAR_H = 150;
 
@@ -148,6 +151,7 @@ export default function Feed() {
   const anim = useRef<{ to: number; raf: number } | null>(null); // a page turn in progress (keyboard)
   const lastTop = useRef(0);
   const tinted = useRef<Element | null>(null);
+  const tintRef = useRef<HTMLDivElement>(null);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => modeHighlights({ lib, mode, filter, settings, query }), [version, mode, filter, settings.withinBook, query]);
@@ -224,8 +228,10 @@ export default function Feed() {
     const ph = pageH.current || el.clientHeight || 1;
     const n = el.querySelectorAll(".page[data-pi]").length;
     const i = Math.max(0, Math.min(n - 1, Math.round(el.scrollTop / ph)));
-    // Tint the feed behind the pages with the colour of the page coming into view, so if a fast scroll
-    // outruns the browser's painting, the gap shows a matching colour instead of a dark bar.
+    // Tint the layer behind the feed with the colour of the page coming into view, so if a fast scroll outruns the
+    // browser's painting, the gap shows a matching colour instead of a dark bar. Chrome shows that layer through the
+    // gap; not the feed's own background there, since changing it made Chrome redraw every page (twice the work of a
+    // fast scroll). Firefox fills the gap with the feed's own background and ignores what is behind, so it gets both.
     const down = el.scrollTop >= lastTop.current;
     if (el.scrollTop !== lastTop.current) dir.current = down ? 1 : -1;
     lastTop.current = el.scrollTop;
@@ -233,7 +239,10 @@ export default function Feed() {
     if (ahead && ahead !== tinted.current) {
       tinted.current = ahead;
       const c = getComputedStyle(ahead).backgroundColor;
-      if (c && c !== "rgba(0, 0, 0, 0)") el.style.backgroundColor = c;
+      if (c && c !== "rgba(0, 0, 0, 0)") {
+        if (tintRef.current) tintRef.current.style.backgroundColor = c;
+        if (FILLS_WITH_OWN_BG) el.style.backgroundColor = c;
+      }
     }
     cur.current = i; // the app hears about it once the scroll settles
   }, []);
@@ -372,6 +381,8 @@ export default function Feed() {
     : <>{t("nothingHere")}<small>{mode.type === "tag" ? t("noTagged") : t("noHighlightsHere")}</small></>;
 
   return (
+    <>
+    <div id="feedTint" ref={tintRef} data-testid="feed-tint" aria-hidden="true" />
     <main id="feed" ref={feedRef} tabIndex={-1} aria-label={t("highlights")} onClick={onClick}>
       {pages.length ? pages.map((p, pi) => {
         const b = bookById(lib, p.bookId);
@@ -379,8 +390,10 @@ export default function Feed() {
         const share = settings.perScroll > 1 && !p.solo;
         const weights = share ? p.items.map(slotWeight) : [];
         const avg = weights.length ? weights.reduce((a, w) => a + w, 0) / weights.length : 1;
+        // All runs through every book, so it keeps one background (from the colour theme) instead of changing with each book
+        const bg = mode.type === "all" ? "bg-all" : `bgb-${cls(p.bookId)} ${b?.bgImage ? "img" : ""}`;
         return (
-          <section key={p.items.map((h) => h.id).join("|")} className={`page bgb-${cls(p.bookId)} ${b?.bgImage ? "img" : ""} ${p.solo ? "solo" : ""} ${settings.perScroll >= 3 && !p.solo ? "dense" : ""}`} data-pi={pi}>
+          <section key={p.items.map((h) => h.id).join("|")} className={`page ${bg} ${p.solo ? "solo" : ""} ${settings.perScroll >= 3 && !p.solo ? "dense" : ""}`} data-pi={pi}>
             {p.items.map((h, k) => {
               const hb = bookById(lib, h.bookId);
               const f = hb ? folderById(lib, hb.folderId) : undefined;
@@ -392,5 +405,6 @@ export default function Feed() {
         );
       }) : <section className="page bg-default"><div className="empty-msg">{emptyMsg}</div></section>}
     </main>
+    </>
   );
 }

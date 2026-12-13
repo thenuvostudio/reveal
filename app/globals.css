@@ -16,6 +16,7 @@ html.chamcursor input:not([type=range]):not([type=checkbox]):not([type=color]),h
 body.licking,body.licking *{cursor:none !important}
 
 /* ---------- feed ---------- */
+#feedTint{position:fixed;inset:0;pointer-events:none} /* the colour behind the pages (see Feed.tsx) */
 #feed{position:fixed;inset:0;overflow-y:auto;overflow-anchor:none;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none}
 #feed::-webkit-scrollbar{display:none}
 .page{height:var(--ph);scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;position:relative;
@@ -25,7 +26,7 @@ body.licking,body.licking *{cursor:none !important}
 /* 3 or 4 quotes to a page: tighter spacing, so the room goes to the quotes (keep in step with roomFor in Feed.tsx) */
 .page.dense{gap:min(3vh,28px)}.page.dense .slot{padding:1vh 0}
 .page.img::before{content:"";position:absolute;inset:0;background:rgba(10,8,6,.44);pointer-events:none}
-.bg-default{background-image:radial-gradient(circle at 25% 20%,hsl(170 70% 45% / .45),transparent 55%),linear-gradient(135deg,#1f6f6a,#2f3f8f 60%,#4a2f7a)}
+.bg-default,.bg-all{background-color:#2f3f8f;background-image:radial-gradient(circle at 25% 20%,hsl(170 70% 45% / .45),transparent 55%),linear-gradient(135deg,#1f6f6a,#2f3f8f 60%,#4a2f7a)}
 .slot{flex:1;min-height:0;padding:2vh 0;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
 .slot.left{align-items:flex-start;text-align:left}.slot.center{align-items:center;text-align:center}.slot.right{align-items:flex-end;text-align:right}
 .qwrap{position:relative;max-width:min(72%,1050px)}
@@ -106,11 +107,14 @@ html.modkey .attr .bk:hover{text-decoration:underline;text-underline-offset:4px;
 #diceBtn svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 #setBtn svg{transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
 #setBtn:hover svg{transform:rotate(60deg)}
-#importBtn svg{overflow:visible}
-#importBtn .spk1,#importBtn .spk2{transform-box:fill-box;transform-origin:center}
-#importBtn .spk1{animation:twinkle 2.8s ease-in-out infinite}
-#importBtn .spk2{animation:twinkle 2.8s ease-in-out 1.4s infinite}
-#importBtn:hover .spk1,#importBtn:hover .spk2{animation-duration:.9s}
+/* the two sparkles sit where they were drawn in the icon's 24-unit box (shown at 30 px, centred in the 40 px button) */
+#importBtn{position:relative}
+#importBtn .isp{position:absolute;display:block;pointer-events:none;animation:twinkle 2.8s ease-in-out infinite}
+#importBtn .isp svg{display:block;width:100%;height:100%}
+#importBtn .isp1{left:25.75px;top:5.75px;width:8.5px;height:8.5px}
+#importBtn .isp2{left:31.875px;top:15.75px;width:3.75px;height:3.75px;animation-delay:1.4s}
+#importBtn:hover .isp{animation-duration:.9s}
+@media (prefers-reduced-motion: reduce){#importBtn .isp{animation:none}}
 @keyframes twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.55) rotate(45deg);opacity:.6}}
 .top > .bare + .bare{margin-left:2px}
 .chip.ico svg{width:19px;height:19px}

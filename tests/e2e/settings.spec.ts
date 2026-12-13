@@ -398,6 +398,25 @@ test.describe("colour theme", () => {
     });
   }
 
+  test("in All, the one background every page shares follows the colour theme", async ({ page }) => {
+    await seed(page);
+    await page.click("#allBtn");
+    const backgrounds = () => page.locator(".page[data-pi]").evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).backgroundImage))]);
+    const original = await backgrounds();
+    expect(original).toHaveLength(1);
+    await openSettings(page);
+    await openLook(page);
+    const p = BUILTIN_PALETTES.find((x) => x.id === "plants")!;
+    await card(page, p.id).click();
+    await expect.poll(async () => (await backgrounds())[0]).not.toBe(original[0]);
+    const themed = await backgrounds();
+    expect(themed).toHaveLength(1); // still the same on every page
+    const tones = p.colors.map((c) => toRgb(toHex(toned(c))).join(", "));
+    expect(tones.some((t) => themed[0].includes(`rgb(${t})`)), "uses a colour of the set").toBe(true);
+    await card(page, "original").click();
+    await expect.poll(() => backgrounds()).toEqual(original);
+  });
+
   test("going back to Original brings the random gradients back unchanged", async ({ page }) => {
     await seed(page);
     await goTo(page, "book", "bC");

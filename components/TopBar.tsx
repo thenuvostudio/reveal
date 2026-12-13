@@ -118,7 +118,12 @@ export default function TopBar() {
       </div>
       <div className="sp" />
       <button className="bare" id="importBtn" ref={importRef} title={t("importTitle")} aria-label={t("importCsv")} onClick={() => bus.pickCSV?.()}>
-        <svg viewBox="0 0 24 24"><path d="M10.5 6v16M2.5 14h16" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" /><path className="spk1" d="M20 .6l.95 2.45L23.4 4l-2.45.95L20 7.4l-.95-2.45L16.6 4l2.45-.95z" fill="#fff" /><path className="spk2" d="M23 8.6l.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45z" fill="#fff" /></svg>
+        <svg viewBox="0 0 24 24"><path d="M10.5 6v16M2.5 14h16" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" /></svg>
+        {/* The sparkles twinkle forever, so each is its own element animated only by transform and opacity: the GPU runs
+            that alone. Animating paths inside the svg redid style and layout every frame on the main thread, which
+            made this corner flicker during fast scrolls. */}
+        <span className="isp isp1" aria-hidden="true"><svg viewBox="16.6 0.6 6.8 6.8"><path d="M20 .6l.95 2.45L23.4 4l-2.45.95L20 7.4l-.95-2.45L16.6 4l2.45-.95z" fill="#fff" /></svg></span>
+        <span className="isp isp2" aria-hidden="true"><svg viewBox="21.5 8.6 3 3"><path d="M23 8.6l.45 1.05 1.05.45-1.05.45-.45 1.05-.45-1.05-1.05-.45 1.05-.45z" fill="#fff" /></svg></span>
       </button>
       <button className="bare" id="setBtn" title={t("settings")} aria-label={t("settings")} onClick={() => useApp.getState().setDrawer(drawer === "settings" ? null : "settings")}>
         <svg viewBox="0 0 24 24"><g fill="#fff">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <rect key={a} x="9.9" y="0.9" width="4.2" height="5.4" rx="1.3" transform={`rotate(${a} 12 12)`} />)}<circle cx="12" cy="12" r="7.6" /></g><circle cx="12" cy="12" r="2.9" fill="#2b2622" /></svg>

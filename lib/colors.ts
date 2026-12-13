@@ -1,5 +1,5 @@
 import type { Book, Folder, Library } from "./types";
-import { mix, normalizeHex, toHex, toned } from "./palettes";
+import { findPalette, mix, normalizeHex, toHex, toned, type Palette } from "./palettes";
 import { SAFE_BG_IMAGE } from "./library";
 
 export function hash(s: string): number {
@@ -29,6 +29,20 @@ export function gradientFor(key: string): Gradient {
     css: `radial-gradient(circle at ${20 + r() * 60}% ${15 + r() * 50}%, hsl(${h3} 80% 60% / .45), transparent 55%), radial-gradient(circle at ${r() * 100}% 100%, hsl(${h2} 85% 55% / .35), transparent 50%), linear-gradient(${ang}deg, ${c1}, ${c2})`,
   };
 }
+/** Which colour of the set this key gets as its main colour. */
+export const paletteIndex = (p: Palette, key: string) => hash(key) % p.colors.length;
+/** A gradient built only from a colour set: the key's own colour, blended with its neighbours in the set.
+ *  Every colour is toned down just enough for white text to stay readable. */
+export function paletteGradient(p: Palette, key: string): Gradient {
+  const n = p.colors.length, i = paletteIndex(p, key), r = rng(hash(key + "|theme"));
+  const main = toned(p.colors[i]), second = toned(p.colors[(i + 1) % n]), third = toned(p.colors[(i + 2) % n]);
+  const c1 = toHex(main), c2 = toHex(mix(mix(main, second, 0.35), [0, 0, 0], 0.22));
+  const ang = Math.floor(r() * 360);
+  return {
+    c1, c2,
+    css: `radial-gradient(circle at ${Math.round(20 + r() * 60)}% ${Math.round(15 + r() * 50)}%, ${toHex(second)}73, transparent 55%), radial-gradient(circle at ${Math.round(r() * 100)}% 100%, ${toHex(third)}59, transparent 50%), linear-gradient(${ang}deg, ${c1}, ${c2})`,
+  };
+}
 /** A gradient from one colour the reader picked: the colour itself (deepened if needed so white text stays readable),
  *  a lighter glow and a darker corner, so it reads as the same family of swatches as the automatic ones. */
 export function colorGradient(hex: string): Gradient {
@@ -39,8 +53,34 @@ export function colorGradient(hex: string): Gradient {
 const keyOf = (kind: "b" | "f", ent: Book | Folder) => kind + ent.id + ((ent as Book).bgSeed || ""); // only books have a seed
 /** A book's or folder's automatic gradient. */
 export const gradOf = (kind: "b" | "f", ent: Book | Folder) => gradientFor(keyOf(kind, ent));
-/** A new background seed for a book, which gives it another automatic gradient. */
-export const rerollSeed = () => Math.random().toString(36).slice(2, 8);
+/** Whether a folder has a colour or a colour set of its own (a set that was deleted doesn't count). */
+const chose = (f: Folder, custom: Palette[]) => !!normalizeHex(f.color) || !!findPalette(f.theme, custom);
+/** The folder whose choice a book follows: the nearest one above it with a colour or a colour set of its own. */
+export function colourSource(lib: Library, book: Book, custom: Palette[] = []): Folder | undefined {
+  const seen = new Set<string>();
+  for (let id = book.folderId; id && !seen.has(id); ) {
+    seen.add(id);
+    const f = lib.folders.find((x) => x.id === id);
+    if (!f) return undefined;
+    if (chose(f, custom)) return f;
+    id = f.parentId;
+  }
+  return undefined;
+}
+/** A folder's choice as a gradient for `kind`+`ent`: its colour, or that thing's own colour of its set; null if it has neither. */
+function chosenGradient(f: Folder, kind: "b" | "f", ent: Book | Folder, custom: Palette[]): Gradient | null {
+  const hex = normalizeHex(f.color);
+  if (hex) return colorGradient(hex);
+  const p = findPalette(f.theme, custom);
+  return p ? paletteGradient(p, keyOf(kind, ent)) : null;
+}
+/** A book's gradient: from the nearest folder above it with a colour or set, else its automatic one. */
+export function bookGradient(lib: Library, b: Book, custom: Palette[] = []): Gradient {
+  const f = colourSource(lib, b, custom);
+  return (f && chosenGradient(f, "b", b, custom)) || gradOf("b", b);
+}
+/** A folder's swatch: its own colour or set, else its automatic gradient. */
+export const folderGradient = (f: Folder, custom: Palette[] = []): Gradient => chosenGradient(f, "f", f, custom) || gradOf("f", f);
 
 /** CSS-safe class suffix for an id. */
 export const cls = (id: string) => String(id).replace(/[^\w-]/g, "_");
@@ -50,18 +90,15 @@ const IMAGE_TONE = "#2b2622";
  *  and what follows would be read as new rules) are removed. validateLib already accepts only data: images. */
 export const cssUrl = (u: string) => `url("${String(u).replace(/["\\\u0000-\u001f\u007f]/g, "")}")`;
 /** One rule per book/folder, so big image data-URLs live in a single <style> instead of on every page. */
-export function bgStyles(lib: Library): string {
+export function bgStyles(lib: Library, custom: Palette[] = []): string {
   let css = "";
   // background-color: the gradient's average tone. The feed shows it behind a page the browser hasn't painted yet.
   lib.books.forEach((b) => {
     if (b.bgImage && SAFE_BG_IMAGE.test(b.bgImage)) { css += `.bgb-${cls(b.id)}{background-image:${cssUrl(b.bgImage)};background-color:${IMAGE_TONE}}\n`; return; }
-    const g = gradOf("b", b);
+    const g = bookGradient(lib, b, custom);
     css += `.bgb-${cls(b.id)}{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}\n`;
   });
-  // folders only have a swatch in lists: the colour the reader picked, else an automatic gradient
-  lib.folders.forEach((f) => {
-    const hex = normalizeHex(f.color);
-    css += `.bgf-${cls(f.id)}{background-image:${(hex ? colorGradient(hex) : gradOf("f", f)).css}}\n`;
-  });
+  // folders only have a swatch in lists
+  lib.folders.forEach((f) => { css += `.bgf-${cls(f.id)}{background-image:${folderGradient(f, custom).css}}\n`; });
   return css;
 }

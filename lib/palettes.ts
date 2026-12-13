@@ -46,6 +46,8 @@ export function validPalettes(v: unknown): Palette[] {
 }
 
 export const allPalettes = (custom: Palette[]): Palette[] => [...BUILTIN_PALETTES, ...custom];
+/** The set with this id, or null when there is none (no id, or a set that was deleted). */
+export const findPalette = (id: string | undefined, custom: Palette[]): Palette | null => (id ? allPalettes(custom).find((p) => p.id === id) ?? null : null);
 
 /* ---------- colour maths ---------- */
 export type RGB = [number, number, number];

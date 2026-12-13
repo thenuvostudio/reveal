@@ -6,7 +6,6 @@ import { serialize, validateLib, mergeLib } from "@/lib/library";
 import { choiceBox, confirmBox, promptName } from "./dialogs";
 import { toast } from "./toast";
 import { t } from "@/lib/i18n";
-import { rerollSeed } from "@/lib/colors";
 import { bus } from "./bus";
 
 const st = () => useApp.getState();
@@ -47,12 +46,6 @@ export function renameBookFlow(id: string) {
   });
 }
 /* ---------- a book's background ---------- */
-/** Another automatic gradient for the book. */
-export function rerollBookBg(id: string) {
-  const s = st(), b = L.bookById(s.lib, id); if (!b) return;
-  b.bgSeed = rerollSeed();
-  s.commit();
-}
 /** Pick a picture for the book (App resizes it and stores it). */
 export function pickBookImage(id: string) { bus.pickImage?.(id); }
 export function removeBookImage(id: string) {

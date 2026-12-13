@@ -52,7 +52,6 @@ export const zhTW: Messages = {
 
   /* settings */
   closeSettings: "關閉設定",
-  newColour: "🎲 換個顏色",
   uploadImage: "🖼 上傳圖片",
   changeImage: "🖼 更換圖片",
   removeImage: "✕ 移除圖片",
@@ -286,9 +285,11 @@ export const zhTW: Messages = {
 
   /* folder colour & colour sets */
   folderColourSet: (name) => `已設定「${name}」的顏色`,
+  folderThemeSet: (name, set) => `「${name}」現在使用「${set}」色組`,
+  orOneColour: "或為全部書籍選一個顏色",
   folderColourAuto: (name) => `「${name}」已改回自動配色`,
   folderColour: "資料夾顏色",
-  folderColourIntro: (name) => <><b>{name}</b> 在書庫、篩選和尺規中的色塊顏色。從色組中挑一個顏色，或在下方選任何顏色。太淺的顏色會稍微加深。</>,
+  folderColourIntro: (name) => <>為 <b>{name}</b> 選一個色組：其中的每本書會各分到色組中的一個顏色，子資料夾中的書籍也一樣（除非子資料夾有自己的設定）。已上傳圖片的書籍會保留圖片。太淺的顏色會稍微加深。</>,
   colourCurrent: "目前顏色",
   colourNew: "新顏色",
   colourAuto: "自動配色",
@@ -302,7 +303,7 @@ export const zhTW: Messages = {
   setSaved: (name) => `已儲存色組「${name}」`,
   editSetTitle: "編輯色組",
   newSetTitle: "新增色組",
-  setIntro: "色組會以一列顯示在每個資料夾的顏色對話框中，方便挑選。太淺的顏色會稍微加深，讓白色文字保持清晰。",
+  setIntro: "色組會以一列顯示在每個資料夾的顏色對話框中。為資料夾選擇它之後，資料夾中的每本書都會分到其中一個顏色。太淺的顏色會稍微加深，讓白色文字保持清晰。",
   setNamePlaceholder: "例如：秋天",
   colourN: (n) => `顏色 ${n}`,
   hexOfColourN: (n) => `顏色 ${n} 的色碼`,
@@ -310,6 +311,6 @@ export const zhTW: Messages = {
   addColour: "＋ 新增顏色",
   colourRange: (min, max) => `${min} 到 ${max} 種顏色`,
   deleteSetQ: "要刪除這個色組嗎？",
-  deleteSetBody: (name) => `「${name}」會從色組中移除。已使用其中顏色的資料夾會保留該顏色。`,
+  deleteSetBody: (name) => `「${name}」會從色組中移除。使用它的資料夾會改回自動配色。`,
   setDeleted: "已刪除色組",
 };

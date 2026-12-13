@@ -34,8 +34,11 @@ export interface Folder {
   name: string;
   parentId: string | null;
   collapsed?: boolean;
-  /** A colour the reader picked ("#rrggbb"); without one the folder gets an automatic gradient. */
+  /** A colour the reader picked ("#rrggbb"). The folder's swatch, and every book under it, take this colour. */
   color?: string;
+  /** Or a colour set (its id): each book under the folder gets one colour of the set. Never set together with color.
+   *  Without either, the folder and its books get automatic gradients (or follow a folder further up). */
+  theme?: string;
 }
 
 export interface Library {

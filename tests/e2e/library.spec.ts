@@ -648,8 +648,8 @@ test.describe("folder colour", () => {
     await expect(d.locator("h3")).toHaveText("Folder colour");
     await expect(d.getByTestId("folder-color-state")).toHaveText("Automatic colour");
     await expect(d.locator("[data-fc-auto]")).toHaveCount(0); // nothing to undo yet
-    await d.locator("[data-fc='#7b2f33']").click();
-    await expect(d.locator("[data-fc='#7b2f33']")).toHaveAttribute("aria-pressed", "true");
+    await d.locator("[data-fc-hex]").fill("#7b2f33");
+    await expect(d.locator("[data-fc-pick]")).toHaveValue("#7b2f33");
     await expect(d.getByTestId("folder-color-state")).toHaveText("New colour");
     await d.locator("[data-ok]").click();
     await expect(page.locator(".overlay")).toHaveCount(0);
@@ -681,11 +681,11 @@ test.describe("folder colour", () => {
   test("Cancel and Esc change nothing", async ({ page }) => {
     await seeded(page);
     await rowMenu(page, "folder", "fB", /Colour/);
-    await dialog(page).locator("[data-fc='#c9703f']").click();
+    await dialog(page).locator("[data-fc-hex]").fill("#c9703f");
     await dialog(page).locator("[data-x]").click();
     expect(await colorOf(page, "fB")).toBeNull();
     await rowMenu(page, "folder", "fB", /Colour/);
-    await dialog(page).locator("[data-fc='#c9703f']").click();
+    await dialog(page).locator("[data-fc-hex]").fill("#c9703f");
     await page.keyboard.press("Escape");
     await expect(page.locator(".overlay")).toHaveCount(0);
     expect(await colorOf(page, "fB")).toBeNull();

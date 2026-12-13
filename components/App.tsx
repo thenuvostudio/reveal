@@ -22,6 +22,7 @@ export default function App() {
   const ready = useApp((s) => s.ready);
   const version = useApp((s) => s.version);
   const lib = useApp((s) => s.lib);
+  const customPalettes = useApp((s) => s.settings.customPalettes); // a folder may use one of these sets
   const drawer = useApp((s) => s.drawer);
   const storageError = useApp((s) => s.storageError);
   const csvRef = useRef<HTMLInputElement>(null);
@@ -116,7 +117,7 @@ export default function App() {
   void version;
   return (
     <>
-      <style id="bgStyles">{bgStyles(lib)}</style>
+      <style id="bgStyles">{bgStyles(lib, customPalettes)}</style>
       {ready && <Feed />}
       {empty && <Welcome />}
       <TopBar />

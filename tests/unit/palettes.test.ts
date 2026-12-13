@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_PALETTES, MAX_LUMINANCE, contrast, drawerColors, ORIGINAL_ID, allPalettes, luminance, normalizeHex, toHex, toRgb, toned, validPalettes } from "@/lib/palettes";
-import { bgStyles, colorGradient, cssUrl, gradOf, rerollSeed } from "@/lib/colors";
-import { emptyLib } from "@/lib/library";
+import { BUILTIN_PALETTES, MAX_LUMINANCE, contrast, drawerColors, ORIGINAL_ID, allPalettes, findPalette, luminance, normalizeHex, toHex, toRgb, toned, validPalettes } from "@/lib/palettes";
+import { bgStyles, bookGradient, colorGradient, colourSource, cssUrl, folderGradient, gradOf, paletteGradient, paletteIndex } from "@/lib/colors";
+import { emptyLib, validateLib } from "@/lib/library";
 
 const earth = BUILTIN_PALETTES.find((p) => p.id === "earth")!;
 
@@ -15,9 +15,13 @@ describe("the natural colour list", () => {
     expect(new Set(BUILTIN_PALETTES.map((p) => p.id)).size).toBe(7);
     expect(earth.colors).toEqual(["#CDB891", "#B88A3E", "#B5795A", "#A65F45", "#6B4E3A"]);
   });
-  it("lists your own sets after the built-in ones", () => {
+  it("lists your own sets after the built-in ones, and finds a set by id", () => {
     const mine = { id: "c1", name: "Mine", colors: ["#111111", "#222222"] };
     expect(allPalettes([mine])).toEqual([...BUILTIN_PALETTES, mine]);
+    expect(findPalette("earth", [])).toBe(earth);
+    expect(findPalette("c1", [mine])).toBe(mine);
+    expect(findPalette("gone", [mine])).toBeNull();
+    expect(findPalette(undefined, [mine])).toBeNull();
   });
 });
 
@@ -69,12 +73,59 @@ describe("automatic gradients", () => {
     expect(css).toContain('.bgb-b2{background-image:url("data:image/jpeg;base64,AAAA");background-color:#2b2622}'); // an image wins
     expect(css).not.toContain("bg-all"); // All keeps its one background from globals.css
   });
-  it("“New colour” gives the book a fresh seed, and so another gradient", () => {
-    const book = { id: "b1", title: "One", folderId: null as string | null, bgSeed: "" };
-    const before = gradOf("b", book).css;
-    book.bgSeed = rerollSeed();
-    expect(book.bgSeed).toMatch(/^[a-z0-9]+$/);
-    expect(gradOf("b", book).css).not.toBe(before);
+});
+
+describe("a folder's colour set or colour", () => {
+  const mine = { id: "c1", name: "Mine", colors: ["#203040", "#c28a2b"] };
+  function lib() {
+    const l = emptyLib();
+    l.folders.push({ id: "top", name: "Top", parentId: null, theme: "earth" }, { id: "sub", name: "Sub", parentId: "top" }, { id: "own", name: "Own", parentId: "top", color: "#3f5346" },
+      { id: "other", name: "Other", parentId: null });
+    l.books.push({ id: "a", title: "A", folderId: "top" }, { id: "b", title: "B", folderId: "sub" }, { id: "c", title: "C", folderId: "own" },
+      { id: "d", title: "D", folderId: "other" }, { id: "e", title: "E", folderId: null }, { id: "p", title: "P", folderId: "top", bgImage: "data:image/jpeg;base64,AAAA" });
+    return l;
+  }
+  it("each book in the folder, and in its subfolders, gets one colour of the set", () => {
+    const l = lib(), tones = earth.colors.map((c) => toHex(toned(c)));
+    for (const id of ["a", "b"]) {
+      const b = l.books.find((x) => x.id === id)!;
+      expect(colourSource(l, b)?.id).toBe("top");
+      expect(bookGradient(l, b)).toEqual(paletteGradient(earth, "b" + id));
+      expect(tones).toContain(bookGradient(l, b).c1);
+    }
+    expect(paletteIndex(earth, "ba")).not.toBe(paletteIndex(earth, "bb")); // not every book the same colour
+  });
+  it("the nearest folder's choice wins; a picked colour colours every book in it", () => {
+    const l = lib(), c = l.books.find((x) => x.id === "c")!;
+    expect(colourSource(l, c)?.id).toBe("own");
+    expect(bookGradient(l, c)).toEqual(colorGradient("#3f5346"));
+  });
+  it("books outside, or in folders with no choice, keep their automatic gradients", () => {
+    const l = lib();
+    for (const id of ["d", "e"]) { const b = l.books.find((x) => x.id === id)!; expect(colourSource(l, b)).toBeUndefined(); expect(bookGradient(l, b)).toEqual(gradOf("b", b)); }
+  });
+  it("an uploaded picture still wins", () => {
+    expect(bgStyles(lib())).toContain('.bgb-p{background-image:url("data:image/jpeg;base64,AAAA");background-color:#2b2622}');
+  });
+  it("your own sets work too; a set that no longer exists counts as no choice", () => {
+    const l = lib();
+    l.folders[0].theme = "c1";
+    const a = l.books.find((x) => x.id === "a")!;
+    expect(bookGradient(l, a, [mine])).toEqual(paletteGradient(mine, "ba"));
+    expect(bookGradient(l, a, [])).toEqual(gradOf("b", a));
+    expect(folderGradient(l.folders[0], [mine])).toEqual(paletteGradient(mine, "ftop"));
+    expect(folderGradient(l.folders[0], [])).toEqual(gradOf("f", l.folders[0]));
+  });
+  it("the folder's own swatch shows its choice, and bgStyles writes every book's colour", () => {
+    const l = lib(), css = bgStyles(l);
+    expect(css).toContain(`.bgf-top{background-image:${paletteGradient(earth, "ftop").css}}`);
+    expect(css).toContain(`.bgf-own{background-image:${colorGradient("#3f5346").css}}`);
+    const g = paletteGradient(earth, "ba");
+    expect(css).toContain(`.bgb-a{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}`);
+  });
+  it("is kept when a library is read back; a colour wins if a folder somehow has both", () => {
+    const v = validateLib({ books: [], highlights: [], folders: [{ id: "f", name: "F", parentId: null, theme: "earth" }, { id: "g", name: "G", parentId: null, theme: "earth", color: "#123456" }, { id: "h", name: "H", parentId: null, theme: 5 }] });
+    expect(v.folders.map((f) => [f.theme, f.color])).toEqual([["earth", undefined], [undefined, "#123456"], [undefined, undefined]]);
   });
 });
 

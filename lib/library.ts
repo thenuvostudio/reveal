@@ -49,8 +49,10 @@ export function validateLib(o: unknown): Library {
     if (!isRec(f)) return;
     const id = uniqueId(f.id);
     if (!id) return;
-    // a folder's old random seed and picture are not carried over; a colour the reader picked is
-    folders.push(defined({ id, name: str(f.name), parentId: str(f.parentId) || null, collapsed: typeof f.collapsed === "boolean" ? f.collapsed : undefined, color: normalizeHex(f.color) ?? undefined }));
+    // a folder's old random seed and picture are not carried over; a colour or colour set the reader picked is (a colour wins if both)
+    const color = normalizeHex(f.color) ?? undefined;
+    const theme = !color && typeof f.theme === "string" && f.theme ? f.theme : undefined;
+    folders.push(defined({ id, name: str(f.name), parentId: str(f.parentId) || null, collapsed: typeof f.collapsed === "boolean" ? f.collapsed : undefined, color, theme }));
   });
   const fids = new Set(folders.map((f) => f.id));
   folders.forEach((f) => { if (!fids.has(f.parentId as string) || f.parentId === f.id) f.parentId = null; });
@@ -266,9 +268,9 @@ export function mergeLib(lib: Library, data: Library): void {
     const pid = f.parentId ? fMap.get(f.parentId)! : null;
     let ex = lib.folders.find((x) => x.name === f.name && (x.parentId || null) === pid);
     if (!ex) {
-      ex = { id: lib.folders.some((x) => x.id === f.id) ? uid() : f.id, name: f.name, parentId: pid, collapsed: !!f.collapsed, ...(f.color ? { color: f.color } : {}) };
+      ex = { id: lib.folders.some((x) => x.id === f.id) ? uid() : f.id, name: f.name, parentId: pid, collapsed: !!f.collapsed, ...(f.color ? { color: f.color } : {}), ...(f.theme ? { theme: f.theme } : {}) };
       lib.folders.push(ex);
-    } else if (!ex.color && f.color) ex.color = f.color;
+    } else if (!ex.color && !ex.theme) { if (f.color) ex.color = f.color; else if (f.theme) ex.theme = f.theme; }
     fMap.set(f.id, ex.id);
   }
   const idMap = new Map<string, string>();

@@ -274,9 +274,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .curopt img{width:32px;height:32px}
 .curopt.on{border-color:#ff6f9a;color:var(--ink);font-weight:600}
 .curopt .sys{height:32px;display:flex;align-items:center;font-size:20px}
-.palstrip{display:flex;height:26px;border-radius:7px;overflow:hidden;border:1px solid rgba(0,0,0,.06)}
-.palstrip i{flex:1}
-.palstrip{height:34px;margin:4px 0 12px}
+
 .palrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .palrow input[type=color]{width:46px;height:38px;padding:2px;border:1px solid var(--pline);border-radius:8px;background:var(--card);flex:none}
 .palrow input[type=text]{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--pline);border-radius:8px;background:var(--paper);font:15px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);outline:none}
@@ -285,17 +283,23 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .palhint{font-size:12px;color:var(--ink-3);margin-left:10px}
 .fcprev{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
 .fcnow{font-size:13px;color:var(--ink-3)}
-/* the folder Colour dialog: one row per colour set, its name then its colours */
+/* the folder Colour dialog: one row per colour set, its name then a strip of its colours */
 .fcsets{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.fcset{display:flex;align-items:center;gap:10px}
-.fcset .fcn{width:112px;flex:none;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fcset .fcsws{display:flex;gap:6px;flex:1;min-width:0}
-.fcsw{flex:0 1 32px;min-width:22px;aspect-ratio:1;border-radius:8px;border:1px solid rgba(0,0,0,.12);padding:0;cursor:pointer}
+.fcset{display:flex;align-items:center;gap:8px}
+.themeopt{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:2px solid transparent;background:var(--card);border-radius:12px;padding:6px 8px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer}
+.themeopt:hover{border-color:var(--pline)}
+.themeopt.on{border-color:#ff6f9a}
+.themeopt .tn{width:112px;flex:none;font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.themeopt.on .tn{color:var(--ink);font-weight:600}
+.themeopt .strip,.palstrip{display:flex;height:26px;border-radius:7px;overflow:hidden;border:1px solid rgba(0,0,0,.06)}
+.themeopt .strip{flex:1}
+.themeopt .strip i,.palstrip i{flex:1}
+.palstrip{height:34px;margin:4px 0 12px}
 .fcacts{display:flex;gap:4px;flex:none}
 .fcacts button{width:24px;height:24px;border-radius:50%;border:1px solid var(--pline);padding:0;background:var(--card);color:var(--ink-2);font-size:11px;line-height:22px}
 .fcacts button:hover{color:var(--accent)}
 .fcnew{align-self:flex-start;margin-top:4px}
-.fcsw.on{outline:2px solid var(--accent);outline-offset:2px}
+.fcown{margin:0 0 6px;font-size:13px}
 .modal .foot .fcauto{margin-right:auto}
 
 /* library drawer */

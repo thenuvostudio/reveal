@@ -53,7 +53,6 @@ export const en = {
 
   /* settings */
   closeSettings: "Close settings",
-  newColour: "🎲 New colour",
   uploadImage: "🖼 Upload image",
   changeImage: "🖼 Change image",
   removeImage: "✕ Remove image",
@@ -289,9 +288,11 @@ export const en = {
 
   /* folder colour & colour sets */
   folderColourSet: (name: string) => `Colour set for “${name}”`,
+  folderThemeSet: (name: string, set: string) => `“${name}” now uses the ${set} colours`,
+  orOneColour: "Or one colour for all of them",
   folderColourAuto: (name: string) => `“${name}” is back to an automatic colour`,
   folderColour: "Folder colour",
-  folderColourIntro: (name: string) => <>The colour of <b>{name}</b>&apos;s swatch in the Library, the filter and the ruler. Pick a colour from a set, or any colour below. Pale colours are deepened a little.</>,
+  folderColourIntro: (name: string) => <>Pick a colour set for <b>{name}</b>: each book in it gets one of the set&apos;s colours, and so do books in its subfolders unless they have their own. Books with an uploaded picture keep it. Pale colours are deepened a little.</>,
   colourCurrent: "Current colour",
   colourNew: "New colour",
   colourAuto: "Automatic colour",
@@ -305,7 +306,7 @@ export const en = {
   setSaved: (name: string) => `Colour set “${name}” saved`,
   editSetTitle: "Edit colour set",
   newSetTitle: "New colour set",
-  setIntro: "A set shows up as a row in every folder's Colour dialog, ready to pick from. Pale colours are deepened a little so the white text stays readable.",
+  setIntro: "A set shows up as a row in every folder's Colour dialog. Pick it for a folder, and each book in that folder gets one of these colours. Pale colours are deepened a little so the white text stays readable.",
   setNamePlaceholder: "For example: Autumn",
   colourN: (n: number) => `Colour ${n}`,
   hexOfColourN: (n: number) => `Hex code of colour ${n}`,
@@ -313,7 +314,7 @@ export const en = {
   addColour: "＋ Add colour",
   colourRange: (min: number, max: number) => `${min} to ${max} colours`,
   deleteSetQ: "Delete this colour set?",
-  deleteSetBody: (name: string) => `“${name}” is removed from your colour sets. Folders that use one of its colours keep it.`,
+  deleteSetBody: (name: string) => `“${name}” is removed from your colour sets. Folders that use it go back to automatic colours.`,
   setDeleted: "Colour set deleted",
 };
 

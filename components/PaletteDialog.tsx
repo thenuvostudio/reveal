@@ -71,5 +71,8 @@ export async function deletePaletteFlow(p: Palette) {
   if (!(await confirmBox(t("deleteSetQ"), t("deleteSetBody", p.name), t("delete"), true))) return;
   const st = useApp.getState();
   st.setSettings({ customPalettes: st.settings.customPalettes.filter((x) => x.id !== p.id) });
+  // folders that used it go back to automatic colours
+  const users = st.lib.folders.filter((f) => f.theme === p.id);
+  if (users.length) { users.forEach((f) => delete f.theme); st.commit(); }
   toast(t("setDeleted"));
 }

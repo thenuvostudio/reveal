@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useApp } from "@/store/app";
 import { folderById } from "@/lib/library";
-import { colorGradient, gradOf } from "@/lib/colors";
-import { BUILTIN_PALETTES, normalizeHex, type Palette } from "@/lib/palettes";
+import { colorGradient, gradOf, paletteGradient } from "@/lib/colors";
+import { BUILTIN_PALETTES, findPalette, normalizeHex, type Palette } from "@/lib/palettes";
 import { openDialog } from "./dialogs";
 import { deletePaletteFlow, openPaletteDialog } from "./PaletteDialog";
 import { toast } from "./toast";
@@ -14,50 +14,61 @@ const START = "#a65f45"; // what the colour picker shows before anything is chos
 function FolderColorBody({ id, close }: { id: string; close: () => void }) {
   const st = useApp.getState();
   const f = folderById(st.lib, id)!;
-  const [text, setText] = useState(f.color ?? ""); // empty: the folder keeps its automatic colour
-  const hex = normalizeHex(text);
-  const pickRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { pickRef.current?.focus(); }, []);
   const custom = useApp((s) => s.settings.customPalettes); // re-render when a set is added, edited or deleted from here
   useT();
+  // what is chosen in the dialog: a colour set (theme), or a colour typed / picked (text), or neither (automatic)
+  const [theme, setTheme] = useState<string | null>(findPalette(f.theme, custom) ? f.theme! : null);
+  const [text, setText] = useState(f.color ?? "");
+  const hex = normalizeHex(text);
+  const chosenSet = findPalette(theme ?? undefined, custom);
+  // a set chosen here and then deleted is no longer a choice
+  useEffect(() => { if (theme && !chosenSet) setTheme(null); }, [theme, chosenSet]);
   const sets: { p: Palette; mine: boolean }[] = [...BUILTIN_PALETTES.map((p) => ({ p, mine: false })), ...custom.map((p) => ({ p, mine: true }))];
+  const nameOf = (p: Palette, mine: boolean) => (mine ? p.name : t("paletteName", p.id, p.name));
+  const hasChoice = !!(f.color || findPalette(f.theme, custom));
 
-  const apply = (color: string | undefined) => {
+  const pickTheme = (pid: string) => { setTheme(pid); setText(""); };
+  const pickColour = (v: string) => { setText(v); setTheme(null); };
+  const apply = (choice: { color?: string; theme?: string }) => {
     const cur = folderById(useApp.getState().lib, id);
     close();
     if (!cur) return;
-    if (color) cur.color = color; else delete cur.color;
+    delete cur.color; delete cur.theme;
+    if (choice.color) cur.color = choice.color;
+    if (choice.theme) cur.theme = choice.theme;
     useApp.getState().commit();
-    toast(color ? t("folderColourSet", cur.name) : t("folderColourAuto", cur.name));
+    const p = findPalette(choice.theme, useApp.getState().settings.customPalettes);
+    toast(p ? t("folderThemeSet", cur.name, nameOf(p, !BUILTIN_PALETTES.includes(p))) : choice.color ? t("folderColourSet", cur.name) : t("folderColourAuto", cur.name));
   };
   const save = () => {
-    if (!text.trim()) { if (f.color) apply(undefined); else close(); return; }
+    if (chosenSet) { apply({ theme: chosenSet.id }); return; }
+    if (!text.trim()) { if (hasChoice) apply({}); else close(); return; }
     if (!hex) { toast(t("notAColour", text)); return; }
-    apply(hex);
+    apply({ color: hex });
   };
+
+  const preview = chosenSet ? paletteGradient(chosenSet, "f" + f.id) : hex ? colorGradient(hex) : gradOf("f", f);
+  const nowChosen = chosenSet ? chosenSet.id === f.theme : hex ? hex === f.color : !hasChoice;
+  const state = chosenSet ? nameOf(chosenSet, custom.includes(chosenSet)) : hex ? (nowChosen ? t("colourCurrent") : t("colourNew")) : t("colourAuto");
 
   return (
     <>
       <h3>{t("folderColour")}</h3>
       <p>{t("folderColourIntro", f.name)}</p>
       <div className="fcprev">
-        <span className="bgsw" data-testid="folder-color-preview" style={{ backgroundImage: (hex ? colorGradient(hex) : gradOf("f", f)).css }} />
-        <span className="fcnow" data-testid="folder-color-state">{hex ? (hex === f.color ? t("colourCurrent") : t("colourNew")) : t("colourAuto")}</span>
+        <span className="bgsw" data-testid="folder-color-preview" style={{ backgroundImage: preview.css }} />
+        <span className="fcnow" data-testid="folder-color-state">{state}</span>
       </div>
-      {/* one row per colour set: its name and its colours; a click picks that colour for this folder */}
-      <div className="fcsets" role="group" aria-label={t("colourSets")}>
+      {/* one row per colour set, shown as a strip of its colours; choosing one colours every book in the folder */}
+      <div className="fcsets" role="radiogroup" aria-label={t("colourSets")}>
         {sets.map(({ p, mine }) => {
-          const name = mine ? p.name : t("paletteName", p.id, p.name);
+          const on = theme === p.id;
           return (
-            <div className="fcset" key={p.id} data-set={p.id} role="group" aria-label={name}>
-              <span className="fcn" title={name}>{name}</span>
-              <span className="fcsws">
-                {p.colors.map((raw, i) => {
-                  const c = normalizeHex(raw)!;
-                  return <button key={i} type="button" className={`fcsw ${hex === c ? "on" : ""}`} data-fc={c} aria-label={c} aria-pressed={hex === c} title={c}
-                    style={{ background: c }} onClick={() => setText(c)} />;
-                })}
-              </span>
+            <div className="fcset" key={p.id} data-set={p.id}>
+              <button type="button" role="radio" aria-checked={on} className={`themeopt ${on ? "on" : ""}`} data-theme={p.id} title={p.colors.join("  ")} onClick={() => pickTheme(p.id)}>
+                <span className="tn">{nameOf(p, mine)}</span>
+                <span className="strip">{p.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span>
+              </button>
               {mine && (
                 <span className="fcacts">
                   <button type="button" data-set-edit={p.id} title={t("editSet")} aria-label={t("editNamed", p.name)} onClick={() => openPaletteDialog(p)}>✎</button>
@@ -69,13 +80,14 @@ function FolderColorBody({ id, close }: { id: string; close: () => void }) {
         })}
         <button type="button" className="dbtn fcnew" data-set-new onClick={() => openPaletteDialog()}>{t("newSet")}</button>
       </div>
+      <div className="lbl fcown">{t("orOneColour")}</div>
       <div className="palrow">
-        <input type="color" ref={pickRef} data-fc-pick aria-label={t("pickAnyColour")} value={hex || START} onChange={(e) => setText(e.target.value)} />
-        <input type="text" data-fc-hex aria-label={t("hexCode")} value={text} placeholder={t("automatic")} spellCheck={false} maxLength={7} onChange={(e) => setText(e.target.value)}
+        <input type="color" data-fc-pick aria-label={t("pickAnyColour")} value={hex || START} onChange={(e) => pickColour(e.target.value)} />
+        <input type="text" data-fc-hex aria-label={t("hexCode")} value={text} placeholder={t("automatic")} spellCheck={false} maxLength={7} onChange={(e) => pickColour(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
       </div>
       <div className="foot">
-        {f.color && <button className="btn ghost fcauto" data-fc-auto onClick={() => apply(undefined)}>{t("useAutomatic")}</button>}
+        {hasChoice && <button className="btn ghost fcauto" data-fc-auto onClick={() => apply({})}>{t("useAutomatic")}</button>}
         <button className="btn" data-x onClick={close}>{t("cancel")}</button>
         <button className="btn primary" data-ok onClick={save}>{t("save")}</button>
       </div>

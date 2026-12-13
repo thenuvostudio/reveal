@@ -107,11 +107,10 @@ export default function LibraryDrawer() {
     const targets = moveTargets(type, id);
     return targets ? [{ label: type === "book" ? t("moveToFolder") : t("moveTo"), sub: targets }] : [];
   };
-  /** A book's background: a new automatic colour, or a picture of the reader's own. */
+  /** A book's background: a picture of the reader's own (its colours come from its folder's choice, or are automatic). */
   const bgItems = (id: string): SubItem[] => {
     const img = !!bookById(lib, id)?.bgImage;
     return [
-      { label: t("newColour"), run: () => A.rerollBookBg(id) },
       { label: img ? t("changeImage") : t("uploadImage"), run: () => A.pickBookImage(id) },
       ...(img ? [{ label: t("removeImage"), run: () => A.removeBookImage(id) }] : []),
     ];

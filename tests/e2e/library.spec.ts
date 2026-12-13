@@ -248,7 +248,7 @@ test.describe("book menu (⋯)", () => {
     const menu = page.getByTestId("row-menu"), sub = page.getByTestId("row-submenu");
     // the row menu no longer offers exports or "Show its quotes" (clicking the row does that)
     await libRow(page, "book", "bC").locator("[data-more]").click();
-    await expect(menu.getByRole("menuitem")).toHaveText(["✏️ Rename…", "🖼 Background▸", "📁 Move to folder▸", "🗑 Delete book…"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["✏️ Rename", "🖼 Background▸", "📁 Move to folder▸", "🗑 Delete book"]);
     await menu.getByRole("menuitem", { name: /Move to folder/ }).hover();
     await expect(sub).toBeVisible();
     const m = (await menu.boundingBox())!, sb = (await sub.boundingBox())!;

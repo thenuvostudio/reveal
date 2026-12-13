@@ -26,4 +26,4 @@ Reveal is a reader for your [Readmoo](https://readmoo.com) book highlights.
 Nothing is uploaded: the website never sees your highlights.
 
 - **Download a backup:** Library → **Download backup (.json)** to move your library to another browser or device.
-- **Restore:** drop the `.json` file onto the window, or Library → **Restore or merge from backup…**.
+- **Restore:** drop the `.json` file onto the window, or Library → **Restore or merge from backup**.

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { closeDrawer, dialog, expectPage, expectPacked, feedIds, fileButton, fixture, goTo, libRow, open, openLibrary, openLook, openSettings, rowMenu, SAMPLE, seed, selectCurrentQuote, state, storedLibrary, toast } from "./helpers";
+import { closeDrawer, dialog, expectPage, expectPacked, feedIds, fileButton, fixture, goTo, libRow, open, openLibrary, openLook, openSettings, rowMenu, SAMPLE, seed, selectCurrentQuote, state, storedLibrary, toast, uploadBookBg } from "./helpers";
 
 type Hl = { id: string; bookId: string; text: string; html?: string; plain?: string; note: string; tags: string[]; readmooNote: string; chapter: string; date: string };
 type Lib = { books: { id: string; title: string; folderId: string | null; bgImage?: string; bgSeed?: string }[]; highlights: Hl[]; folders: { id: string; name: string; parentId: string | null; collapsed?: boolean }[] };
@@ -127,9 +127,7 @@ test.describe("reloading", () => {
     await libRow(page, "folder", "fA").locator("[data-caret]").click();
     await closeDrawer(page);
     await goTo(page, "book", "bC");
-    await openSettings(page);
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#setBody .bgrow[data-kind='b'] [data-bg=upload]").click()]);
-    await chooser.setFiles(fixture("bg.jpg"));
+    await uploadBookBg(page, "bC", fixture("bg.jpg"));
     await expect(toast(page)).toHaveText("Background image set");
     await expect.poll(async () => !!(await stored(page))?.books.find((b) => b.id === "bC")?.bgImage).toBe(true);
 

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { closeDrawer, currentIds, dialog, expectPage, expectPacked, feedIds, fixture, goTo, openLook, openSettings, SAMPLE, seed, state, storedSettings, toast } from "./helpers";
+import { bookBg, closeDrawer, currentIds, dialog, expectPage, expectPacked, feedIds, fixture, goTo, libRow, openLibrary, openLook, openSettings, SAMPLE, seed, state, storedSettings, toast, uploadBookBg } from "./helpers";
 import { BUILTIN_PALETTES, MAX_LUMINANCE, luminance, toHex, toRgb, toned } from "../../lib/palettes";
 
 type Sample = { highlights: { id: string; bookId: string; chapter: string; date: string; text: string }[] };
@@ -187,68 +187,89 @@ test.describe("order inside a book", () => {
 });
 
 test.describe("backgrounds", () => {
-  const row = (page: Page, kind: "b" | "f") => page.locator(`#setBody .bgrow[data-kind='${kind}']`);
-  const upload = async (page: Page, kind: "b" | "f", file: string | { name: string; mimeType: string; buffer: Buffer }) => {
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), row(page, kind).locator("[data-bg=upload]").click()]);
-    await chooser.setFiles(file);
-  };
+  const swatch = (page: Page, id: string) => libRow(page, "book", id).locator("[data-bgsw]");
+  const menuItems = (page: Page) => page.getByTestId("row-menu").getByRole("menuitem");
 
-  test("only the book's own background can be changed, never its folder's", async ({ page }) => {
-    await seed(page);
-    await goTo(page, "book", "bA"); // a book inside a folder
-    await openSettings(page);
-    await expect(row(page, "b").locator(".who")).toHaveText("Book · 峰頂小屋");
-    await expect(page.locator("#setBody .bgrow")).toHaveCount(1);
-    await expect(page.locator("#setBody")).not.toContainText("Folder ·");
-  });
-
-  test("New colour gives the book another gradient", async ({ page }) => {
+  test("a book's background is set from the Library, not from Settings", async ({ page }) => {
     await seed(page);
     await goTo(page, "book", "bC");
     await openSettings(page);
+    await expect(page.locator("#setBody [data-bg]")).toHaveCount(0);
+    await closeDrawer(page);
+    await openLibrary(page);
+    // every book listed has its own swatch button, not just the one showing
+    const rows = await page.locator("#library .lrow.book").count();
+    expect(rows).toBeGreaterThan(1);
+    await expect(page.locator("#library .lrow.book [data-bgsw]")).toHaveCount(rows);
+    await expect(swatch(page, "bC")).toHaveAccessibleName("Background of “" + (await state<string>(page, "s => s.lib.books.find(b => b.id === 'bC').title")) + "”");
+    // the swatch opens just the background choices; no image yet, so nothing to remove
+    await swatch(page, "bC").click();
+    await expect(menuItems(page)).toHaveText([/New colour/, /Upload image/]);
+    await page.keyboard.press("Escape");
+    // the ⋯ menu has the same choices under Background
+    await libRow(page, "book", "bC").locator("[data-more]").click();
+    await menuItems(page).filter({ hasText: "Background" }).click();
+    await expect(page.getByTestId("row-submenu").getByRole("menuitem")).toHaveText([/New colour/, /Upload image/]);
+  });
+
+  test("New colour gives the book another gradient, in the feed and on its swatch", async ({ page }) => {
+    await seed(page);
+    await goTo(page, "book", "bC");
     const before = await bgImage(page, ".page.bgb-bC");
     expect(before).toContain("gradient");
-    expect(await bgImage(page, "#setBody .bgrow[data-kind='b'] .bgsw")).toBe(before);
-    await row(page, "b").locator("[data-bg=reroll]").click();
+    await bookBg(page, "bC", /New colour/);
     await expect.poll(() => bgImage(page, ".page.bgb-bC")).not.toBe(before);
     const after = await bgImage(page, ".page.bgb-bC");
     expect(after).toContain("gradient");
-    expect(await bgImage(page, "#setBody .bgrow[data-kind='b'] .bgsw")).toBe(after);
+    expect(await bgImage(page, "#library .lrow[data-id='bC'] [data-bgsw]")).toBe(after);
     expect(await state<string>(page, "s => s.lib.books.find(b => b.id === 'bC').bgSeed")).toMatch(/^[a-z0-9]+$/);
+  });
+
+  test("a book that isn't showing can get a background too", async ({ page }) => {
+    await seed(page);
+    await goTo(page, "book", "bB");
+    await openLibrary(page);
+    const was = await bgImage(page, "#library .lrow[data-id='bC'] [data-bgsw]");
+    await bookBg(page, "bC", /New colour/);
+    await expect.poll(() => bgImage(page, "#library .lrow[data-id='bC'] [data-bgsw]")).not.toBe(was);
+    await uploadBookBg(page, "bC", fixture("bg.jpg"));
+    await expect(toast(page)).toHaveText("Background image set");
+    expect(await state<string>(page, "s => s.lib.books.find(b => b.id === 'bC').bgImage")).toMatch(/^data:image\/jpeg/);
+    expect(await state<string>(page, "s => s.mode.type + ':' + s.mode.id")).toBe("book:bB"); // still reading the same book
   });
 
   test("upload, change and remove a book's image", async ({ page }) => {
     await seed(page);
     await goTo(page, "book", "bC");
-    await openSettings(page);
-    await expect(row(page, "b").locator("[data-bg=upload]")).toContainText("Upload image");
-    await expect(row(page, "b").locator("[data-bg=remove]")).toHaveCount(0);
-    await upload(page, "b", fixture("bg.jpg"));
+    await uploadBookBg(page, "bC", fixture("bg.jpg"));
     await expect(toast(page)).toHaveText("Background image set");
     const img = await state<string>(page, "s => s.lib.books.find(b => b.id === 'bC').bgImage");
     expect(img).toMatch(/^data:image\/jpeg;base64,/);
     expect(await bgImage(page, ".page.bgb-bC")).toContain("data:image/jpeg");
+    expect(await bgImage(page, "#library .lrow[data-id='bC'] [data-bgsw]")).toContain("data:image/jpeg"); // the swatch shows it
     await expect(pages(page).first()).toHaveClass(/img/); // darkened so the text stays readable
-    await expect(row(page, "b").locator("[data-bg=upload]")).toContainText("Change image");
+    await swatch(page, "bC").click();
+    await expect(menuItems(page)).toHaveText([/New colour/, /Change image/, /Remove image/]);
+    await page.keyboard.press("Escape");
 
-    await upload(page, "b", fixture("bg.jpg")); // “Change image” works the same way
+    await uploadBookBg(page, "bC", fixture("bg.jpg")); // “Change image” works the same way
     await expect(toast(page)).toHaveText("Background image set");
 
-    await row(page, "b").locator("[data-bg=remove]").click();
+    await bookBg(page, "bC", /Remove image/);
     await expect(toast(page)).toHaveText("Image removed");
     expect(await state<boolean>(page, "s => 'bgImage' in s.lib.books.find(b => b.id === 'bC')")).toBe(false);
     await expect.poll(() => bgImage(page, ".page.bgb-bC")).toContain("gradient");
     await expect(pages(page).first()).not.toHaveClass(/img/);
-    await expect(row(page, "b").locator("[data-bg=remove]")).toHaveCount(0);
+    await swatch(page, "bC").click();
+    await expect(menuItems(page)).toHaveText([/New colour/, /Upload image/]);
   });
 
   test("a file that isn't a picture is refused", async ({ page }) => {
     await seed(page);
     await goTo(page, "book", "bC");
-    await openSettings(page);
-    await upload(page, "b", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
+    await uploadBookBg(page, "bC", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a picture") });
     await expect(toast(page)).toHaveText("Please choose an image file.");
-    await upload(page, "b", { name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not really a png") });
+    await uploadBookBg(page, "bC", { name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not really a png") });
     await expect(toast(page)).toHaveText("Couldn't read that image.");
     expect(await state<boolean>(page, "s => 'bgImage' in s.lib.books.find(b => b.id === 'bC')")).toBe(false);
   });
@@ -390,11 +411,13 @@ test.describe("colour theme", () => {
         expect(luminance(toRgb(c)), `${k} is dark enough for white text`).toBeLessThanOrEqual(MAX_LUMINANCE + 1e-9);
       }
       expect(await usesOriginal(page)).toBe(false);
-      // the page and the Settings swatch both show it
+      // the page and the book's swatch in the Library both show it
       await expect.poll(() => bgImage(page, ".page.bgb-bA")).not.toBe(before);
       const now = await bgImage(page, ".page.bgb-bA");
       expect(now).toContain(`rgb(${toRgb(mains["bgb-bA"]).join(", ")})`);
-      expect(await bgImage(page, "#setBody .bgrow[data-kind='b'] .bgsw")).toBe(now);
+      await closeDrawer(page);
+      await openLibrary(page);
+      expect(await bgImage(page, "#library .lrow[data-id='bA'] [data-bgsw]")).toBe(now);
     });
   }
 
@@ -438,8 +461,9 @@ test.describe("colour theme", () => {
     await card(page, "earth").click();
     const tones = BUILTIN_PALETTES.find((p) => p.id === "earth")!.colors.map((c) => toHex(toned(c)));
     let last = (await mainColours(page))["bgb-bC"];
+    await closeDrawer(page);
     for (let i = 0; i < 5; i++) {
-      await page.locator("#setBody .bgrow[data-kind='b'] [data-bg=reroll]").click();
+      await bookBg(page, "bC", /New colour/);
       await expect.poll(async () => (await mainColours(page))["bgb-bC"]).not.toBe(last);
       last = (await mainColours(page))["bgb-bC"];
       expect(tones).toContain(last);
@@ -452,12 +476,12 @@ test.describe("colour theme", () => {
     await openSettings(page);
     await openLook(page);
     await card(page, "stone").click();
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#setBody .bgrow[data-kind='b'] [data-bg=upload]").click()]);
-    await chooser.setFiles(fixture("bg.jpg"));
+    await closeDrawer(page);
+    await uploadBookBg(page, "bC", fixture("bg.jpg"));
     await expect(toast(page)).toHaveText("Background image set");
     expect(await bgImage(page, ".page.bgb-bC")).toContain("data:image/jpeg");
     expect(Object.keys(await mainColours(page))).not.toContain("bgb-bC");
-    await page.locator("#setBody .bgrow[data-kind='b'] [data-bg=remove]").click();
+    await bookBg(page, "bC", /Remove image/);
     await expect.poll(async () => Object.keys(await mainColours(page))).toContain("bgb-bC"); // back to the theme
   });
 

@@ -107,8 +107,18 @@ export default function LibraryDrawer() {
     const targets = moveTargets(type, id);
     return targets ? [{ label: type === "book" ? t("moveToFolder") : t("moveTo"), sub: targets }] : [];
   };
+  /** A book's background: a new automatic colour, or a picture of the reader's own. */
+  const bgItems = (id: string): SubItem[] => {
+    const img = !!bookById(lib, id)?.bgImage;
+    return [
+      { label: t("newColour"), run: () => A.rerollBookBg(id) },
+      { label: img ? t("changeImage") : t("uploadImage"), run: () => A.pickBookImage(id) },
+      ...(img ? [{ label: t("removeImage"), run: () => A.removeBookImage(id) }] : []),
+    ];
+  };
   const bookMenu = (id: string): (MenuItem | "-")[] => [
     { label: t("renameMenu"), run: () => A.renameBookFlow(id) },
+    { label: t("backgroundMenu"), sub: bgItems(id) },
     ...moveItem("book", id),
     "-",
     { label: t("deleteBookMenu"), danger: true, run: () => A.deleteBookFlow(id) },
@@ -150,7 +160,8 @@ export default function LibraryDrawer() {
   const bookRow = (b: (typeof lib.books)[number], d: number) => (
     <div key={b.id} className={`lrow book ${active("book", b.id)} ${dragging === "book" + b.id ? "dragging-row" : ""}`} style={pad(d)} data-kind="book" data-id={b.id} title={b.title}
       onClick={() => go("book", b.id)} {...dragProps("book", b.id)}>
-      <span className="caret-sp" /><span className={`sw bgb-${cls(b.id)}`} /><span className="t">{b.title}</span><span className="c">{counts.get(b.id) || 0}</span><More items={bookMenu(b.id)} />
+      <span className="caret-sp" /><button type="button" className={`sw bgb-${cls(b.id)}`} data-bgsw aria-label={t("backgroundOf", b.title)} title={t("backgroundOf", b.title)}
+        onClick={(e) => showMenu(e, bgItems(b.id))} /><span className="t">{b.title}</span><span className="c">{counts.get(b.id) || 0}</span><More items={bookMenu(b.id)} />
     </div>
   );
   const tree = (pid: string | null, d: number): React.ReactNode[] => childFolders(lib, pid).flatMap((f) => {

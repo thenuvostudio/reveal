@@ -185,6 +185,17 @@ export async function rowMenu(page: Page, kind: "book" | "folder" | "tag", id: s
   await libRow(page, kind, id).locator("[data-more]").click();
   await page.getByTestId("row-menu").getByRole("menuitem", { name: label }).click();
 }
+/** Opens a book's background choices from its swatch in the Library (opening the Library if needed) and clicks one. */
+export async function bookBg(page: Page, id: string, label: string | RegExp) {
+  if (!(await page.locator("#library").evaluate((el) => el.classList.contains("open")))) await openLibrary(page);
+  await libRow(page, "book", id).locator("[data-bgsw]").click();
+  await page.getByTestId("row-menu").getByRole("menuitem", { name: label }).click();
+}
+/** Gives a book a picture through its swatch's “Upload image” / “Change image”. */
+export async function uploadBookBg(page: Page, id: string, file: string | { name: string; mimeType: string; buffer: Buffer }) {
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), bookBg(page, id, /(Upload|Change) image/)]);
+  await chooser.setFiles(file);
+}
 /** A button in the Library drawer's "Library file & backup" section. */
 export const fileButton = (page: Page, label: string | RegExp) => page.locator("#fileSec .fbtns button").filter({ hasText: label });
 

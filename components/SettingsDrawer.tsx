@@ -1,14 +1,9 @@
 "use client";
 import { useRef } from "react";
 import { useApp } from "@/store/app";
-import { useFeedPos } from "@/store/feedPos";
-import { bookById } from "@/lib/library";
-import { cls, rerollSeed } from "@/lib/colors";
-import { BUILTIN_PALETTES, ORIGINAL_ID, drawerVars, findPalette } from "@/lib/palettes";
+import { BUILTIN_PALETTES, ORIGINAL_ID, drawerVars } from "@/lib/palettes";
 import { CURSORS } from "@/lib/cursors";
-import type { Book, Settings } from "@/lib/types";
-import { bus } from "./bus";
-import { toast } from "./toast";
+import type { Settings } from "@/lib/types";
 import { deletePaletteFlow, openPaletteDialog } from "./PaletteDialog";
 import { useDrawerFocus } from "./useDrawerFocus";
 import { useLocale, useT, type Locale } from "@/lib/i18n";
@@ -29,30 +24,10 @@ export default function SettingsDrawer() {
   const asideRef = useRef<HTMLElement>(null);
   useDrawerFocus(open, asideRef, "#setBtn");
   const settings = useApp((s) => s.settings);
-  const lib = useApp((s) => s.lib);
-  useApp((s) => s.version); // re-render after library edits (new colour, image)
-  const bookId = useFeedPos((s) => s.bookId);
   const set = (p: Partial<Settings>) => useApp.getState().setSettings(p);
   const t = useT();
   // the language showing: the browser's until one is picked here (the stored setting is "auto" until then)
   const locale = useLocale((s) => s.locale);
-  const b = bookById(lib, bookId);
-
-  const bgRow = (ent: Book, who: React.ReactNode) => {
-    const kind = "b";
-    const c = "bgb-" + cls(ent.id);
-    const reroll = () => { ent.bgSeed = rerollSeed(kind, ent, findPalette(settings.theme, settings.customPalettes)); useApp.getState().commit(); };
-    const remove = () => { delete ent.bgImage; useApp.getState().commit(); toast(t("imageRemoved")); };
-    return (
-      <div className="bgrow" data-kind={kind}>
-        <div className="who">{who}</div>
-        <div className={`bgsw ${c}`} />
-        <button className="dbtn" data-bg="reroll" data-kind={kind} onClick={reroll}>{t("newColour")}</button>
-        <button className="dbtn" data-bg="upload" data-kind={kind} onClick={() => bus.pickImage?.(ent.id)}>{ent.bgImage ? t("changeImage") : t("uploadImage")}</button>
-        {ent.bgImage && <button className="dbtn" data-bg="remove" data-kind={kind} onClick={remove}>{t("removeImage")}</button>}
-      </div>
-    );
-  };
 
   return (
     <aside className={`drawer right ${open ? "open" : ""}`} id="settings" ref={asideRef} inert={!open} style={PHONE_COLORS} aria-label={t("settings")} aria-hidden={!open} data-testid="settings">
@@ -79,10 +54,6 @@ export default function SettingsDrawer() {
           <div className="field">
             <div className="lbl">{t("position")}</div>
             <Seg id="segP" value={settings.position} options={[["random", t("posRandom")], ["left", t("posLeft")], ["center", t("posCenter")], ["right", t("posRight")]]} onPick={(v) => set({ position: v })} />
-          </div>
-          <div className="field">
-            <div className="lbl">{t("background")}</div>
-            {b ? bgRow(b, <>{t("bgBook")} · <b>{b.title}</b></>) : <div className="help">{t("bgNeedsBook")}</div>}
           </div>
           <div className="field">
             {/* the same label in every language, so it can be found whichever one is showing */}

@@ -6,6 +6,9 @@ import { serialize, validateLib, mergeLib } from "@/lib/library";
 import { choiceBox, confirmBox, promptName } from "./dialogs";
 import { toast } from "./toast";
 import { t } from "@/lib/i18n";
+import { rerollSeed } from "@/lib/colors";
+import { findPalette } from "@/lib/palettes";
+import { bus } from "./bus";
 
 const st = () => useApp.getState();
 
@@ -44,6 +47,22 @@ export function renameBookFlow(id: string) {
     s.commit();
   });
 }
+/* ---------- a book's background ---------- */
+/** A new automatic colour for the book (from the colour theme, if one is on). */
+export function rerollBookBg(id: string) {
+  const s = st(), b = L.bookById(s.lib, id); if (!b) return;
+  b.bgSeed = rerollSeed("b", b, findPalette(s.settings.theme, s.settings.customPalettes));
+  s.commit();
+}
+/** Pick a picture for the book (App resizes it and stores it). */
+export function pickBookImage(id: string) { bus.pickImage?.(id); }
+export function removeBookImage(id: string) {
+  const b = L.bookById(st().lib, id); if (!b?.bgImage) return;
+  delete b.bgImage;
+  st().commit();
+  toast(t("imageRemoved"));
+}
+
 export async function deleteBookFlow(id: string) {
   const lib = st().lib, b = L.bookById(lib, id); if (!b) return;
   if (!(await confirmBox(t("deleteBookQ"), t("deleteBookBody", b.title, L.hlsOf(lib, id).length), t("deleteBookBtn"), true))) return;

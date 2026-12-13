@@ -265,8 +265,6 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .subsec > summary::after{content:"▸";color:var(--ink-3);font-size:12px;transition:transform .15s}
 .subsec[open] > summary::after{transform:rotate(90deg)}
 .subsec > .field:first-of-type{margin-top:10px}
-.bgrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-.bgrow .who{width:100%;font-size:12px;color:var(--ink-2)}
 .bgsw{width:56px;height:38px;border-radius:8px;flex:none;border:1px solid rgba(0,0,0,.08);background-size:cover;background-position:center}
 .dbtn{border:1px solid var(--pline);background:#fff;padding:7px 11px;border-radius:8px;font-size:13px;color:var(--ink)}
 .dbtn:hover{border-color:var(--ink-3)}
@@ -316,6 +314,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .lrow .c{font-size:12px;color:var(--ink-3)}
 .lrow .sw{width:16px;height:16px;border-radius:5px;flex:none;background-size:cover;background-position:center}
 .lrow.book .sw{border-radius:3px;width:12px;height:16px}
+/* a book's swatch is a button: it opens the book's background choices */
+.lrow button.sw{border:0;padding:0;cursor:pointer;transition:transform .15s}
+.lrow button.sw:hover{transform:scale(1.25)}
+.lrow button.sw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .lrow .more{border:0;background:none;color:var(--ink-3);border-radius:6px;padding:0 6px;font-size:16px;line-height:24px;opacity:.6}
 .lrow:hover .more{opacity:1}.lrow .more:hover{background:#fff;color:var(--ink)}
 .caret,.caret-sp{width:22px;height:22px;line-height:22px;flex:none;display:inline-block;text-align:center;font-size:15px;color:var(--ink-3)}

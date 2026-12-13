@@ -5,7 +5,8 @@ import { useFeedPos } from "@/store/feedPos";
 import { buildPages, modeHighlights, positionOf, slotWeight, type Room } from "@/lib/feed";
 import { bookById, folderById, hlById } from "@/lib/library";
 import { cls } from "@/lib/colors";
-import { hilite, terms, looksTruncated, TRUNC_HELP } from "@/lib/text";
+import { hilite, terms, looksTruncated, READMOO_CUT_AT } from "@/lib/text";
+import { t, useT } from "@/lib/i18n";
 import { hiliteHTML } from "@/lib/richtext";
 import type { Highlight, Page } from "@/lib/types";
 import { bus } from "./bus";
@@ -66,9 +67,9 @@ function openReader(h: Highlight, title: string) {
   openDialog((close) => (
     <div className="reader" data-testid="reader">
       <h3>{title}</h3>
-      <p className="rmeta">{[h.chapter && `Ch. ${h.chapter}`, h.date].filter(Boolean).join(" · ")}</p>
-      <div className="rtext" dangerouslySetInnerHTML={{ __html: h.html ? hiliteHTML(h.html, []) : hilite(h.text, []) }} />
-      <div className="foot"><button className="btn primary" data-ok onClick={close}>Close</button></div>
+      <p className="rmeta">{[h.chapter && t("chapter", h.chapter), h.date].filter(Boolean).join(" · ")}</p>
+      <div className="rtext" lang="zh-Hant" dangerouslySetInnerHTML={{ __html: h.html ? hiliteHTML(h.html, []) : hilite(h.text, []) }} />
+      <div className="foot"><button className="btn primary" data-ok onClick={close}>{t("close")}</button></div>
     </div>
   ), { wide: true });
 }
@@ -89,21 +90,22 @@ interface SlotProps { h: Highlight; title: string; folder: string; pos: string; 
 const Slot = memo(function Slot({ h, title, folder, pos, selected, ts, weight }: SlotProps) {
   const content = h.html ? hiliteHTML(h.html, ts) : hilite(h.text, ts);
   const trunc = looksTruncated(h);
+  const t = useT();
   const Dot = () => <span className="dot">·</span>;
   return (
     <div className={`slot ${pos} ${selected ? "sel" : ""}`} data-id={h.id} style={weight ? { flexGrow: weight } : undefined}>
       <div className="qwrap">
-        <p className="quote" data-testid="quote"><span className="qm">“</span><span dangerouslySetInnerHTML={{ __html: content }} /><span className="qm">”</span></p>
-        <button type="button" className="readall" data-testid="read-all" onClick={(e) => { e.stopPropagation(); openReader(h, title); }}>Read all ›</button>
+        <p className="quote" data-testid="quote" lang="zh-Hant"><span className="qm">“</span><span dangerouslySetInnerHTML={{ __html: content }} /><span className="qm">”</span></p>
+        <button type="button" className="readall" data-testid="read-all" onClick={(e) => { e.stopPropagation(); openReader(h, title); }}>{t("readAll")}</button>
         <div className="attr">
-          <span className="dash">——</span><span className="bk" title="Ctrl+click (⌘+click on a Mac) to show this book's highlights">{title}</span>
+          <span className="dash">——</span><span className="bk" lang="zh-Hant" title={t("bookClickHint")}>{title}</span>
           {/* on phones only the book and chapter show, on one line */}
           {folder && <span className="m m-fd"><Dot />{folder}</span>}
-          {h.chapter && <span className="m m-ch"><Dot />Ch. {h.chapter}</span>}
+          {h.chapter && <span className="m m-ch"><Dot />{t("chapter", h.chapter)}</span>}
           {h.date && <span className="m m-dt"><Dot />{h.date}</span>}
-          {h.html && <span className="m m-ed"><Dot />edited</span>}
-          {(h.note || h.readmooNote) && <span className="has-note" title="Has a note">✎</span>}
-          {trunc && <span className="trunc" title={TRUNC_HELP}>truncated by Readmoo</span>}
+          {h.html && <span className="m m-ed"><Dot />{t("edited")}</span>}
+          {(h.note || h.readmooNote) && <span className="has-note" title={t("hasNote")}>✎</span>}
+          {trunc && <span className="trunc" title={t("truncHelp", READMOO_CUT_AT)}>{t("truncLabel")}</span>}
         </div>
         {selected && <QuoteActions h={h} />}
       </div>
@@ -125,6 +127,7 @@ export default function Feed() {
   const filter = useApp((s) => s.filter);
   const settings = useApp((s) => s.settings);
   const query = useApp((s) => s.query);
+  useT(); // re-render the empty-page text when the language changes
   const feedRef = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<string | null>(null);
   const cur = useRef(0);
@@ -365,11 +368,11 @@ export default function Feed() {
   };
 
   const emptyMsg = mode.type === "search"
-    ? <>No highlights match “{query}”<small>Try fewer or different words. Press Esc to go back.</small></>
-    : <>Nothing here yet<small>{mode.type === "tag" ? "No highlights carry this tag any more." : "This book or folder has no highlights."}</small></>;
+    ? <>{t("noMatch", query)}<small>{t("noMatchHint")}</small></>
+    : <>{t("nothingHere")}<small>{mode.type === "tag" ? t("noTagged") : t("noHighlightsHere")}</small></>;
 
   return (
-    <main id="feed" ref={feedRef} tabIndex={-1} aria-label="Highlights" onClick={onClick}>
+    <main id="feed" ref={feedRef} tabIndex={-1} aria-label={t("highlights")} onClick={onClick}>
       {pages.length ? pages.map((p, pi) => {
         const b = bookById(lib, p.bookId);
         // a shared page splits its height by quote length; a quote too long to share has the page to itself

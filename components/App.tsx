@@ -17,6 +17,7 @@ import { handleCSVFiles } from "./ImportDialog";
 import { restoreFromJSON } from "./libraryActions";
 import { editorOpen } from "./editors";
 import { bus } from "./bus";
+import { t, useLocale } from "@/lib/i18n";
 
 export default function App() {
   const ready = useApp((s) => s.ready);
@@ -36,8 +37,10 @@ export default function App() {
     (window as unknown as { __reveal: typeof useApp }).__reveal = useApp;
     useApp.getState().init();
   }, []);
-  useEffect(() => { if (storageError) toast("Browser storage isn't available, so changes won't be kept. " + storageError, 6000); }, [storageError]);
+  useEffect(() => { if (storageError) toast(t("storageUnavailable", storageError), 6000); }, [storageError]);
   const empty = ready && !lib.highlights.length;
+  const locale = useLocale((s) => s.locale);
+  useEffect(() => { document.body.dataset.drop = t("dropToImport"); }, [locale]); // the drag-and-drop overlay's text (set in globals.css)
   useEffect(() => { document.body.classList.toggle("empty", empty); }, [empty]);
 
   // file pickers
@@ -109,8 +112,8 @@ export default function App() {
       const data = await resizeImage(file);
       const st = useApp.getState();
       const ent = bookById(st.lib, target);
-      if (ent) { ent.bgImage = data; st.commit(); toast("Background image set"); }
-    } catch (err) { toast((err as Error).message || "Couldn't use that image"); }
+      if (ent) { ent.bgImage = data; st.commit(); toast(t("bgImageSet")); }
+    } catch (err) { toast((err as Error).message || t("imageFailed")); }
   };
 
   void version;

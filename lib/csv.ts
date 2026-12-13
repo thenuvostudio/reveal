@@ -1,4 +1,5 @@
 import type { CsvRow } from "./types";
+import { t } from "./i18n";
 
 /** RFC 4180 parser: quoted fields, doubled quotes, multi-line fields, CRLF, BOM. */
 export function parseCSV(input: string): string[][] {
@@ -38,10 +39,10 @@ const HEADERS = ["章節", "劃線時間", "劃線內容", "註記", "章节", "
 /** Turns a Readmoo export into rows. Throws a friendly Error if it isn't one. */
 export function readmooRows(text: string): CsvRow[] {
   const rows = parseCSV(text);
-  if (!rows.length) throw new Error("File is empty.");
+  if (!rows.length) throw new Error(t("csvEmpty"));
   const head = rows[0].map((s) => s.trim());
   if (!head.some((h) => HEADERS.includes(h))) {
-    throw new Error("Doesn't look like a Readmoo export (missing 章節 / 劃線內容 header).");
+    throw new Error(t("csvNotReadmoo"));
   }
   const find = (names: string[], fallback: number) => {
     for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; }
@@ -62,5 +63,5 @@ export function readmooRows(text: string): CsvRow[] {
 }
 
 export function titleFromFilename(name: string): string {
-  return name.replace(/\.csv$/i, "").replace(/[_\s]+$/, "").trim() || "Untitled book";
+  return name.replace(/\.csv$/i, "").replace(/[_\s]+$/, "").trim() || t("untitledBook");
 }

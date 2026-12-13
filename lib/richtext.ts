@@ -1,5 +1,6 @@
 /** Rich-text helpers for edited highlights. These touch the DOM, so they run in the browser only. */
 import type { Highlight } from "./types";
+import { t } from "./i18n";
 import { esc, hilite } from "./text";
 
 export type HlColor = "yellow" | "green" | "blue" | "pink";
@@ -110,7 +111,7 @@ export function applyFormat(ed: HTMLElement, cmd: string, color?: HlColor | ""):
   const sel = document.getSelection();
   if (!sel || !ed.contains(sel.anchorNode)) ed.focus();
   if (cmd === "hilite") {
-    if (document.getSelection()?.isCollapsed) return "Select some text first, then pick a colour.";
+    if (document.getSelection()?.isCollapsed) return t("selectFirst");
     document.execCommand("styleWithCSS", false, "true");
     document.execCommand("hiliteColor", false, color ? rgba(HL_COLORS[color]) : "transparent");
     document.execCommand("styleWithCSS", false, "false");

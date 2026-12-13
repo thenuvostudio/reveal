@@ -5,19 +5,20 @@ import { useApp, fsSupported } from "@/store/app";
 import { CURSORS } from "@/lib/cursors";
 import { bus } from "./bus";
 import { openLibraryFileFlow } from "./libraryActions";
+import { useT } from "@/lib/i18n";
 
 /** First-run screen. */
 export function Welcome() {
   const [over, setOver] = useState(false);
+  const t = useT();
   return (
     <div id="welcome">
       <div className={`wcard ${over ? "over" : ""}`} id="wcard" onDragEnter={() => setOver(true)} onDragLeave={() => setOver(false)} onDrop={() => setOver(false)}>
         <img src="./icon.svg" alt="" />
-        <h1>Bring in your Readmoo highlights</h1>
-        <p>Drop one or more CSV exports here, or choose files.<br />Everything stays on this computer.</p>
-        <button className="wbtn" data-act="import" onClick={() => bus.pickCSV?.()}>Choose CSV files</button><br />
-        <button className="wlink" data-act="open-or-restore" onClick={() => (fsSupported() ? openLibraryFileFlow() : bus.pickJSON?.())}>…or open an existing library file</button>
-        <div className="wtip">Readmoo&apos;s CSV has no book title, so the app suggests one from the file name. You can edit it while importing.<br />Re-importing a file later only adds highlights you don&apos;t already have.</div>
+        <h1>{t("welcomeTitle")}</h1>
+        <p>{t("welcomeDrop")}<br />{t("welcomeLocal")}</p>
+        <button className="wbtn" data-act="import" onClick={() => bus.pickCSV?.()}>{t("welcomeChoose")}</button><br />
+        <button className="wlink" data-act="open-or-restore" onClick={() => (fsSupported() ? openLibraryFileFlow() : bus.pickJSON?.())}>{t("welcomeOpen")}</button>
       </div>
     </div>
   );
@@ -26,6 +27,7 @@ export function Welcome() {
 /** The jumping chameleon after an import. */
 export function Hop() {
   const celebrate = useApp((s) => s.celebrate);
+  const t = useT();
   const [phase, setPhase] = useState<"off" | "hop" | "done" | "out">("off");
   useEffect(() => {
     if (!celebrate) return;
@@ -47,12 +49,11 @@ export function Hop() {
         <img className="cham" src="./chameleon-solo.svg" alt="" />
         {sparks.map(([x, y, d], i) => <span key={i} className="spark" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />)}
       </div>
-      <div className="msg" data-testid="hop-msg">{done ? (added ? `+${added} new highlight${added === 1 ? "" : "s"} 🎉` : "Already up to date") : "Importing your highlights…"}</div>
-      <div className="sub">{done ? (dup ? `${dup} already in your library ${dup === 1 ? "was" : "were"} skipped` : added ? "Happy reading!" : "") : ""}</div>
+      <div className="msg" data-testid="hop-msg">{done ? (added ? t("hopAdded", added) : t("hopUpToDate")) : t("hopImporting")}</div>
+      <div className="sub">{done ? (dup ? t("hopSkipped", dup) : added ? t("hopHappy") : "") : ""}</div>
       {done && cut > 0 && (
         <div className="cutnote" data-testid="hop-cut">
-          {cut} {cut === 1 ? "highlight was" : "highlights were"} cut short by Readmoo&apos;s export and tagged <b>#{TRUNC_TAG}</b>.
-          <br />Open {cut === 1 ? "it" : "them"} in Readmoo to copy the full text.
+          {t("hopCut", cut, TRUNC_TAG)}
         </div>
       )}
     </div>

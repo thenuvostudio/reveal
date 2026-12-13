@@ -1,4 +1,5 @@
 import type { Book, CsvRow, Folder, Highlight, Library } from "./types";
+import { t } from "./i18n";
 import { cleanStoredHtml, isReadmooCut, TRUNC_TAG } from "./text";
 import { normalizeHex } from "./palettes";
 
@@ -33,7 +34,7 @@ const defined = <T extends object>(o: T): T => {
 export function validateLib(o: unknown): Library {
   const v = o as Partial<Record<keyof Library, unknown>> | null;
   if (!isRec(v) || !Array.isArray(v.books) || !Array.isArray(v.highlights)) {
-    throw new Error("This is not a highlights library file.");
+    throw new Error(t("notLibraryFile"));
   }
   const seen = new Set<string>();
   const uniqueId = (x: unknown): string | null => {
@@ -63,7 +64,7 @@ export function validateLib(o: unknown): Library {
     const folderId = str(b.folderId);
     const bgImage = optStr(b.bgImage);
     books.push(defined({
-      id, title: str(b.title) || "Untitled book", folderId: fids.has(folderId) ? folderId : null,
+      id, title: str(b.title) || t("untitledBook"), folderId: fids.has(folderId) ? folderId : null,
       createdAt: optStr(b.createdAt), lastImported: optStr(b.lastImported), bgSeed: optStr(b.bgSeed),
       bgImage: bgImage && SAFE_BG_IMAGE.test(bgImage) ? bgImage : undefined,
     }));

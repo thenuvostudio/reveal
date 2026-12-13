@@ -11,6 +11,7 @@ import { bus } from "./bus";
 import { toast } from "./toast";
 import { deletePaletteFlow, openPaletteDialog } from "./PaletteDialog";
 import { useDrawerFocus } from "./useDrawerFocus";
+import { useLocale, useT, type Locale } from "@/lib/i18n";
 
 /** On phones the full-screen Settings drawer is tinted with the "Stone" set (see the phone block in globals.css). */
 const PHONE_COLORS = drawerVars("stone");
@@ -32,85 +33,97 @@ export default function SettingsDrawer() {
   useApp((s) => s.version); // re-render after library edits (new colour, image)
   const bookId = useFeedPos((s) => s.bookId);
   const set = (p: Partial<Settings>) => useApp.getState().setSettings(p);
+  const t = useT();
+  // the language showing: the browser's until one is picked here (the stored setting is "auto" until then)
+  const locale = useLocale((s) => s.locale);
   const b = bookById(lib, bookId);
 
   const bgRow = (ent: Book, who: React.ReactNode) => {
     const kind = "b";
     const c = "bgb-" + cls(ent.id);
     const reroll = () => { ent.bgSeed = rerollSeed(kind, ent, findPalette(settings.theme, settings.customPalettes)); useApp.getState().commit(); };
-    const remove = () => { delete ent.bgImage; useApp.getState().commit(); toast("Image removed"); };
+    const remove = () => { delete ent.bgImage; useApp.getState().commit(); toast(t("imageRemoved")); };
     return (
       <div className="bgrow" data-kind={kind}>
         <div className="who">{who}</div>
         <div className={`bgsw ${c}`} />
-        <button className="dbtn" data-bg="reroll" data-kind={kind} onClick={reroll}>🎲 New colour</button>
-        <button className="dbtn" data-bg="upload" data-kind={kind} onClick={() => bus.pickImage?.(ent.id)}>🖼 {ent.bgImage ? "Change image" : "Upload image"}</button>
-        {ent.bgImage && <button className="dbtn" data-bg="remove" data-kind={kind} onClick={remove}>✕ Remove image</button>}
+        <button className="dbtn" data-bg="reroll" data-kind={kind} onClick={reroll}>{t("newColour")}</button>
+        <button className="dbtn" data-bg="upload" data-kind={kind} onClick={() => bus.pickImage?.(ent.id)}>{ent.bgImage ? t("changeImage") : t("uploadImage")}</button>
+        {ent.bgImage && <button className="dbtn" data-bg="remove" data-kind={kind} onClick={remove}>{t("removeImage")}</button>}
       </div>
     );
   };
 
   return (
-    <aside className={`drawer right ${open ? "open" : ""}`} id="settings" ref={asideRef} inert={!open} style={PHONE_COLORS} aria-label="Settings" aria-hidden={!open} data-testid="settings">
-      <div className="dh"><h2>Settings</h2><button className="x" data-close aria-label="Close settings" onClick={() => useApp.getState().setDrawer(null)}>×</button></div>
+    <aside className={`drawer right ${open ? "open" : ""}`} id="settings" ref={asideRef} inert={!open} style={PHONE_COLORS} aria-label={t("settings")} aria-hidden={!open} data-testid="settings">
+      <div className="dh"><h2>{t("settings")}</h2><button className="x" data-close aria-label={t("closeSettings")} onClick={() => useApp.getState().setDrawer(null)}>×</button></div>
       {open && (
         <div className="db" id="setBody">
           <div className="field">
-            <div className="lbl">Quotes per scroll <span>{settings.perScroll === 1 ? "1 quote fills the screen" : settings.perScroll + " quotes stacked"}</span></div>
+            <div className="lbl">
+              <span className="lblt">{t("perScroll")}
+                <button type="button" className="info" aria-label={t("perScrollAbout")} aria-describedby="psTip">i<span className="tip" role="tooltip" id="psTip">{settings.perScroll === 1 ? t("perScrollOne") : t("perScrollMany", settings.perScroll)}</span></button>
+              </span>
+            </div>
             <Seg id="segN" value={settings.perScroll} options={[[1, "1"], [2, "2"], [3, "3"], [4, "4"]]} onPick={(v) => set({ perScroll: v as Settings["perScroll"] })} />
           </div>
           <div className="field">
             <div className="lbl">
-              <span className="lblt">Quote font size
-                <button type="button" className="info" aria-label="About quote font size" aria-describedby="fsTip">i<span className="tip" role="tooltip" id="fsTip">This is the largest size. A long quote shrinks just enough to fit its space, so nothing gets cut off.</span></button>
+              <span className="lblt">{t("fontSize")}
+                <button type="button" className="info" aria-label={t("fontSizeAbout")} aria-describedby="fsTip">i<span className="tip" role="tooltip" id="fsTip">{t("fontSizeTip")}</span></button>
               </span>
               <span id="fsLbl">{settings.fontSize}px</span>
             </div>
-            <input type="range" id="fs" min={28} max={120} step={2} value={settings.fontSize} aria-label="Quote font size" onChange={(e) => set({ fontSize: +e.target.value })} />
+            <input type="range" id="fs" min={28} max={120} step={2} value={settings.fontSize} aria-label={t("fontSize")} onChange={(e) => set({ fontSize: +e.target.value })} />
           </div>
           <div className="field">
-            <div className="lbl">Quote position</div>
-            <Seg id="segP" value={settings.position} options={[["random", "Random"], ["left", "Left"], ["center", "Middle"], ["right", "Right"]]} onPick={(v) => set({ position: v })} />
+            <div className="lbl">{t("position")}</div>
+            <Seg id="segP" value={settings.position} options={[["random", t("posRandom")], ["left", t("posLeft")], ["center", t("posCenter")], ["right", t("posRight")]]} onPick={(v) => set({ position: v })} />
           </div>
           <div className="field">
-            <div className="lbl">Background</div>
-            {b ? bgRow(b, <>Book · <b>{b.title}</b></>) : <div className="help">Import a book to set backgrounds.</div>}
+            <div className="lbl">{t("background")}</div>
+            {b ? bgRow(b, <>{t("bgBook")} · <b>{b.title}</b></>) : <div className="help">{t("bgNeedsBook")}</div>}
+          </div>
+          <div className="field">
+            {/* the same label in every language, so it can be found whichever one is showing */}
+            <div className="lbl">Language · 語言</div>
+            <Seg<Locale> id="segLang" value={locale} options={[["en", "English"], ["zh-TW", "繁體中文"]]} onPick={(v) => set({ lang: v })} />
           </div>
           <details className="subsec" id="lookSec" data-testid="look-section">
-            <summary>Colour theme &amp; cursor</summary>
+            <summary>{t("lookSection")}</summary>
             <div className="field">
-              <div className="lbl">Colour theme <span>{settings.theme === ORIGINAL_ID ? "a random gradient for every book" : "each book gets one colour of the set"}</span></div>
+              <div className="lbl">{t("theme")} <span>{settings.theme === ORIGINAL_ID ? t("themeOriginalHint") : t("themeSetHint")}</span></div>
               <div className="themegrid" id="themes">
                 <div className="themecard">
                   <button className={`themeopt ${settings.theme === ORIGINAL_ID ? "on" : ""}`} data-theme={ORIGINAL_ID} aria-pressed={settings.theme === ORIGINAL_ID} onClick={() => set({ theme: ORIGINAL_ID })}>
-                    <span className="strip"><i style={{ background: "linear-gradient(90deg,#b0406f,#7a4bb0,#2f6f9f,#1f7a6a,#a8632e)" }} /></span><span className="tn">Original</span>
+                    <span className="strip"><i style={{ background: "linear-gradient(90deg,#b0406f,#7a4bb0,#2f6f9f,#1f7a6a,#a8632e)" }} /></span><span className="tn">{t("themeOriginal")}</span>
                   </button>
                 </div>
                 {[...BUILTIN_PALETTES.map((p) => ({ p, custom: false })), ...settings.customPalettes.map((p) => ({ p, custom: true }))].map(({ p, custom }) => (
                   <div className="themecard" key={p.id}>
                     <button className={`themeopt ${settings.theme === p.id ? "on" : ""}`} data-theme={p.id} aria-pressed={settings.theme === p.id} title={p.colors.join("  ")} onClick={() => set({ theme: p.id })}>
-                      <span className="strip">{p.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span><span className="tn">{p.name}</span>
+                      <span className="strip">{p.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span><span className="tn">{custom ? p.name : t("paletteName", p.id, p.name)}</span>
                     </button>
                     {custom && (
                       <span className="themeacts">
-                        <button data-theme-edit={p.id} title="Edit this set" aria-label={`Edit ${p.name}`} onClick={() => openPaletteDialog(p)}>✎</button>
-                        <button data-theme-del={p.id} title="Delete this set" aria-label={`Delete ${p.name}`} onClick={() => deletePaletteFlow(p)}>✕</button>
+                        <button data-theme-edit={p.id} title={t("editSet")} aria-label={t("editNamed", p.name)} onClick={() => openPaletteDialog(p)}>✎</button>
+                        <button data-theme-del={p.id} title={t("deleteSet")} aria-label={t("deleteNamed", p.name)} onClick={() => deletePaletteFlow(p)}>✕</button>
                       </span>
                     )}
                   </div>
                 ))}
               </div>
-              <button className="dbtn" data-theme-new style={{ marginTop: 8 }} onClick={() => openPaletteDialog()}>＋ New colour set</button>
+              <button className="dbtn" data-theme-new style={{ marginTop: 8 }} onClick={() => openPaletteDialog()}>{t("newSet")}</button>
             </div>
             <div className="field">
-              <div className="lbl">Cursor</div>
+              <div className="lbl">{t("cursor")}</div>
               <div className="curgrid">
                 {CURSORS.map((c) => (
-                  <button key={c.id} className={`curopt ${settings.cursor === c.id ? "on" : ""}`} data-cur={c.id} title={c.name} onClick={() => set({ cursor: c.id })}>
-                    <img src={c.c32} alt="" /><span>{c.name}</span>
+                  <button key={c.id} className={`curopt ${settings.cursor === c.id ? "on" : ""}`} data-cur={c.id} title={t("cursorName", c.id, c.name)} onClick={() => set({ cursor: c.id })}>
+                    <img src={c.c32} alt="" /><span>{t("cursorName", c.id, c.name)}</span>
                   </button>
                 ))}
-                <button className={`curopt ${settings.cursor === "system" ? "on" : ""}`} data-cur="system" onClick={() => set({ cursor: "system" })}><span className="sys">↖</span><span>System arrow</span></button>
+                <button className={`curopt ${settings.cursor === "system" ? "on" : ""}`} data-cur="system" onClick={() => set({ cursor: "system" })}><span className="sys">↖</span><span>{t("systemArrow")}</span></button>
               </div>
             </div>
           </details>

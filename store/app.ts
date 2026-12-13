@@ -6,8 +6,9 @@ import { kvDel, kvGet, kvSet } from "@/lib/storage";
 import { modeValid, newSeed } from "@/lib/feed";
 import { CURSORS } from "@/lib/cursors";
 import { ORIGINAL_ID, findPalette, validPalettes } from "@/lib/palettes";
+import { LANG_SETTINGS, applyLang, t } from "@/lib/i18n";
 
-export const DEFAULT_SETTINGS: Settings = { perScroll: 1, fontSize: 72, position: "random", cursor: "1", withinBook: "chapter", theme: ORIGINAL_ID, customPalettes: [] };
+export const DEFAULT_SETTINGS: Settings = { perScroll: 1, fontSize: 72, position: "random", cursor: "1", withinBook: "chapter", theme: ORIGINAL_ID, customPalettes: [], lang: "auto" };
 /** Phones (the same 760 px breakpoint as the CSS) start with smaller quote text, two quotes per scroll. */
 export const MOBILE_FONT_SIZE = 32;
 export const MOBILE_PER_SCROLL = 2;
@@ -34,7 +35,7 @@ type PickerWindow = Window & {
   showOpenFilePicker?: (o: unknown) => Promise<FsHandle[]>;
 };
 export const fsSupported = () => typeof window !== "undefined" && "showSaveFilePicker" in window;
-const pickerTypes = [{ description: "Reveal library", accept: { "application/json": [".json"] } }];
+const pickerTypes = () => [{ description: t("pickerType"), accept: { "application/json": [".json"] } }];
 
 export interface AppState {
   ready: boolean;
@@ -146,6 +147,8 @@ export const useApp = create<AppState>()((set, get) => {
         if (!CURSORS.some((c) => c.id === settings.cursor) && settings.cursor !== "system") settings.cursor = DEFAULT_SETTINGS.cursor;
         settings.customPalettes = validPalettes(settings.customPalettes);
         if (typeof settings.theme !== "string" || !findPalette(settings.theme, settings.customPalettes)) settings.theme = ORIGINAL_ID;
+        if (!LANG_SETTINGS.includes(settings.lang)) settings.lang = "auto";
+        applyLang(settings.lang);
         const stored = await kvGet("library");
         const lib = stored ? validateLib(stored) : emptyLib();
         let handle: FsHandle | null = null, ok = false;
@@ -155,6 +158,7 @@ export const useApp = create<AppState>()((set, get) => {
         }
         set({ lib, settings, file: { handle, ok, lastSave: null }, ready: true, version: get().version + 1, nav: { kind: "top" }, navSeq: get().navSeq + 1 });
       } catch (e) {
+        applyLang(get().settings.lang);
         set({ ready: true, storageError: (e as Error).message });
       }
     },
@@ -204,6 +208,7 @@ export const useApp = create<AppState>()((set, get) => {
 
     setSettings(p) {
       const settings = { ...get().settings, ...p };
+      if (p.lang) applyLang(settings.lang);
       set({ settings });
       kvSet("settings", settings).catch(() => {});
     },
@@ -235,24 +240,24 @@ export const useApp = create<AppState>()((set, get) => {
 
     async linkNewFile() {
       const w = window as PickerWindow;
-      if (!w.showSaveFilePicker) return "Auto-saving to a file needs Chrome or Edge.";
+      if (!w.showSaveFilePicker) return t("linkNeedsChrome");
       try {
-        const handle = await w.showSaveFilePicker({ suggestedName: "reveal-library.json", types: pickerTypes });
+        const handle = await w.showSaveFilePicker({ suggestedName: "reveal-library.json", types: pickerTypes() });
         set({ file: { handle, ok: true, lastSave: null } });
         await kvSet("fileHandle", handle).catch(() => {}); // remembering it for next time is best-effort
         dirtyForFile = true;
         await writeFile();
         return null;
       } catch (e) {
-        return (e as Error).name === "AbortError" ? "" : "Couldn't link file: " + (e as Error).message;
+        return (e as Error).name === "AbortError" ? "" : t("linkFailed", (e as Error).message);
       }
     },
 
     async openLibraryFile(ask) {
       const w = window as PickerWindow;
-      if (!w.showOpenFilePicker) return "Opening a library file needs Chrome or Edge. Use Restore instead.";
+      if (!w.showOpenFilePicker) return t("openNeedsChrome");
       try {
-        const [h] = await w.showOpenFilePicker({ types: pickerTypes });
+        const [h] = await w.showOpenFilePicker({ types: pickerTypes() });
         const data = validateLib(JSON.parse(await (await h.getFile()).text()));
         const cur = get().lib;
         let lib = data;
@@ -268,7 +273,7 @@ export const useApp = create<AppState>()((set, get) => {
         get().replaceLib(lib);
         return null;
       } catch (e) {
-        return (e as Error).name === "AbortError" ? "" : "Couldn't open: " + (e as Error).message;
+        return (e as Error).name === "AbortError" ? "" : t("openFailed", (e as Error).message);
       }
     },
 

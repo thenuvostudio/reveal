@@ -250,7 +250,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .help{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5}
 .field > .lbl .lblt{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:inherit;text-align:left}
 .info{position:relative;width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--ink-3);background:transparent;color:var(--ink-3);
-  font:italic 600 10px/14px Georgia,serif;text-align:center;cursor:help}
+  font:600 10px/14px Georgia,serif;text-align:center;cursor:help}
 .info:hover,.info:focus-visible{color:var(--ink);border-color:var(--ink)}
 .field > .lbl .info .tip{position:absolute;left:-8px;top:calc(100% + 8px);z-index:5;width:250px;padding:8px 10px;border-radius:8px;background:rgba(20,16,14,.92);color:#fff;
   font:400 12px/1.5 var(--sans);text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;visibility:hidden;transition:opacity .12s;pointer-events:none}
@@ -398,8 +398,7 @@ body.empty .empty-msg{display:none} /* the welcome card is translucent: don't le
 .wcard p{opacity:.85;margin:0 0 22px;line-height:1.6}
 .wbtn{border:0;border-radius:999px;padding:12px 22px;font-size:15px;font-weight:600;background:#fff;color:#2b2622;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .wlink{display:inline-block;margin-top:14px;border:0;background:none;color:#fff;opacity:.8;text-decoration:underline;text-underline-offset:3px;font-size:14px}
-.wtip{font-size:13px;opacity:.7;margin-top:22px;line-height:1.6}
-body.dragging::after{content:"Drop CSV files to import";position:fixed;inset:12px;border:3px dashed rgba(255,255,255,.8);border-radius:20px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:24px;font-family:var(--serif);z-index:300;pointer-events:none}
+body.dragging::after{content:attr(data-drop);position:fixed;inset:12px;border:3px dashed rgba(255,255,255,.8);border-radius:20px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:24px;font-family:var(--serif);z-index:300;pointer-events:none}
 
 /* jumping chameleon on import */
 .hop{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,8,7,.38);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:hopFade .25s ease-out;cursor:pointer}

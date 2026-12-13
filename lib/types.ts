@@ -1,3 +1,4 @@
+import type { LangSetting } from "./i18n";
 import type { Palette } from "./palettes";
 
 /** One highlighted passage. `text` is Readmoo's original and never changes (it is used to spot
@@ -59,6 +60,7 @@ export interface Settings {
   withinBook: "chapter" | "newest";
   theme: string; // a colour set's id, or "original" for the app's own random gradients
   customPalettes: Palette[]; // the reader's own colour sets
+  lang: LangSetting; // the interface language: "auto" follows the browser
 }
 
 export interface Filter {

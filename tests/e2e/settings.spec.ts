@@ -82,7 +82,7 @@ test.describe("quotes per scroll", () => {
       await expect(page.locator(`#segN [data-v='${n}']`)).toHaveClass(/on/);
       await expect(page.locator(`#segN [data-v='${n}']`)).toHaveAttribute("aria-checked", "true");
       await expect(page.locator("#segN .on")).toHaveCount(1);
-      await expect(page.locator("#setBody .field").first()).toContainText(label);
+      await expect(page.locator("#psTip")).toHaveText(label); // in the ⓘ box beside "Quotes per scroll"
       const ids = await expectPacked(page, n, 35);
       // quotes keep reading order, and only long ones are moved onto a page of their own
       if (n > 1) expect(ids.length).toBeLessThan(35 / n + 12);
@@ -324,7 +324,7 @@ test.describe("saving", () => {
     await page.click("#segP [data-v='center']");
     await openLook(page);
     await page.click(".curgrid [data-cur='7']");
-    await expect.poll(() => storedSettings(page)).toEqual({ perScroll: 3, fontSize: 74, position: "center", withinBook: "chapter", cursor: "7", theme: "original", customPalettes: [] });
+    await expect.poll(() => storedSettings(page)).toEqual({ perScroll: 3, fontSize: 74, position: "center", withinBook: "chapter", cursor: "7", theme: "original", customPalettes: [], lang: "auto" });
   });
 });
 

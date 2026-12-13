@@ -6,12 +6,14 @@ import { cls } from "@/lib/colors";
 import { filterActive, scopedHighlights } from "@/lib/feed";
 import type { Filter } from "@/lib/types";
 import { toast } from "./toast";
+import { useT } from "@/lib/i18n";
 
 /** Filter panel under the funnel: folders (with subfolders) and tags. Changes apply live. */
 export default function FilterPanel({ onClose }: { onClose: () => void }) {
   const lib = useApp((s) => s.lib);
   const version = useApp((s) => s.version);
   const filter = useApp((s) => s.filter);
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 8, top: 60, width: 340 });
 
@@ -41,10 +43,10 @@ export default function FilterPanel({ onClose }: { onClose: () => void }) {
   const apply = (f: Filter) => {
     useApp.getState().setFilter(f);
     const st = useApp.getState();
-    if (filterActive(f) && !scopedHighlights(st.lib, f).length) toast("Nothing matches this filter yet");
+    if (filterActive(f) && !scopedHighlights(st.lib, f).length) toast(t("filterNothing"));
   };
   const toggleFolder = (id: string) => apply({ ...filter, folders: filter.folders.includes(id) ? filter.folders.filter((x) => x !== id) : [...filter.folders, id] });
-  const toggleTag = (t: string) => apply({ ...filter, tags: filter.tags.includes(t) ? filter.tags.filter((x) => x !== t) : [...filter.tags, t] });
+  const toggleTag = (tag: string) => apply({ ...filter, tags: filter.tags.includes(tag) ? filter.tags.filter((x) => x !== tag) : [...filter.tags, tag] });
 
   const { counts, tags, hs } = useMemo(() => {
     const counts = new Map<string, number>();
@@ -63,19 +65,19 @@ export default function FilterPanel({ onClose }: { onClose: () => void }) {
   ]);
 
   return (
-    <div className="fpanel" ref={ref} role="dialog" aria-label="Filter" data-testid="filter-panel" style={{ left: pos.left, top: pos.top, width: pos.width }}>
-      <div className="fhead"><b>Filter</b>{on && <button className="flink" data-fclear onClick={() => apply({ folders: [], tags: [] })}>Clear all</button>}</div>
-      <div className="fsec">Folders <span>includes subfolders</span></div>
-      {lib.folders.length ? <div className="flist">{tree(null, 0)}</div> : <div className="fempty">No folders yet. Create them in the Library (click the app icon).</div>}
-      <div className="fsec">Tags</div>
+    <div className="fpanel" ref={ref} role="dialog" aria-label={t("filter")} data-testid="filter-panel" style={{ left: pos.left, top: pos.top, width: pos.width }}>
+      <div className="fhead"><b>{t("filter")}</b>{on && <button className="flink" data-fclear onClick={() => apply({ folders: [], tags: [] })}>{t("clearAll")}</button>}</div>
+      <div className="fsec">{t("folders")} <span>{t("inclSubfolders")}</span></div>
+      {lib.folders.length ? <div className="flist">{tree(null, 0)}</div> : <div className="fempty">{t("filterNoFolders")}</div>}
+      <div className="fsec">{t("tags")}</div>
       {tags.length ? (
-        <div className="ftags">{tags.map(([t, c]) => <button key={t} className={`ftag ${filter.tags.includes(t) ? "on" : ""}`} data-ft={t} onClick={() => toggleTag(t)}>#{t} <span>{c}</span></button>)}</div>
-      ) : <div className="fempty">No tags yet. Click a quote, then “# Tag”.</div>}
+        <div className="ftags">{tags.map(([tag, c]) => <button key={tag} className={`ftag ${filter.tags.includes(tag) ? "on" : ""}`} data-ft={tag} onClick={() => toggleTag(tag)}>#{tag} <span>{c}</span></button>)}</div>
+      ) : <div className="fempty">{t("filterNoTags")}</div>}
       <div className="ffoot">
-        <span data-testid="filter-summary">{on ? `${books} book${books === 1 ? "" : "s"} · ${hs.length} highlight${hs.length === 1 ? "" : "s"} match` : "Showing everything"}</span>
-        <button className="btn primary" data-fdone onClick={onClose}>Done</button>
+        <span data-testid="filter-summary">{on ? t("filterSummary", books, hs.length) : t("filterAll")}</span>
+        <button className="btn primary" data-fdone onClick={onClose}>{t("done")}</button>
       </div>
-      {on && filter.folders.length > 0 && filter.tags.length > 0 && <div className="fnote">Showing highlights that are in the chosen folders <b>and</b> carry one of the chosen tags.</div>}
+      {on && filter.folders.length > 0 && filter.tags.length > 0 && <div className="fnote">{t("filterAnd")}</div>}
     </div>
   );
 }

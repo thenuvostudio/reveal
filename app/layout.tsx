@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Reveal",
-  description: "Review your Readmoo book highlights, one quote at a time.",
+  description: "Review your Readmoo book highlights, one quote at a time. 一次一則，重溫你的 Readmoo 劃線。",
   icons: { icon: "./icon.svg" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -27,7 +27,7 @@ const CSP = [
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant">
+    <html lang="en">
       <head>{process.env.NODE_ENV === "production" && <meta httpEquiv="Content-Security-Policy" content={CSP} />}</head>
       <body>{children}</body>
     </html>

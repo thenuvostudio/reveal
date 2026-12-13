@@ -8,11 +8,13 @@ import { modeHighlights } from "@/lib/feed";
 import { confirmBox } from "./dialogs";
 import { toast } from "./toast";
 import { openEditor, openNoteEditor, openTagEditor } from "./editors";
+import { useT } from "@/lib/i18n";
 
 /** Buttons + notes + tags under a clicked quote. Placed below it, else above, else docked above the tab. */
 export function QuoteActions({ h }: { h: Highlight }) {
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<"" | "up" | "dock">("");
+  const t = useT();
   useLayoutEffect(() => {
     const qa = ref.current; if (!qa) return;
     const page = qa.closest(".page"), wrap = qa.closest(".qwrap");
@@ -26,37 +28,37 @@ export function QuoteActions({ h }: { h: Highlight }) {
   }, [h.note, h.readmooNote, h.tags.length]);
 
   const del = async () => {
-    if (!(await confirmBox("Delete this highlight?", "It's removed from your library, along with your note and tags. Re-importing the CSV would bring the original back.", "Delete", true))) return;
+    if (!(await confirmBox(t("deleteHlQ"), t("deleteHlBody"), t("delete"), true))) return;
     const st = useApp.getState();
     const list = modeHighlights({ lib: st.lib, mode: st.mode, filter: st.filter, settings: st.settings, query: st.query });
     const i = list.findIndex((x) => x.id === h.id);
     const next = (list[i + 1] || list[i - 1])?.id;
     st.lib.highlights = st.lib.highlights.filter((x) => x.id !== h.id);
     st.commit({ kind: "keepId", id: next });
-    toast("Highlight deleted");
+    toast(t("hlDeleted"));
   };
   const copy = async () => {
     const b = bookById(useApp.getState().lib, h.bookId);
-    const s = `${disp(h)}\n—— ${b ? b.title : ""}${h.chapter ? `, Ch. ${h.chapter}` : ""}`;
+    const s = `${disp(h)}\n${t("copyLine", b ? b.title : "", h.chapter)}`;
     try { await navigator.clipboard.writeText(s); }
     catch { const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-    toast("Copied");
+    toast(t("copied"));
   };
 
   return (
     <div className={`qa ${place}`} ref={ref} data-testid="quote-actions">
       <div className="qa-row">
-        <button data-qa="edit" onClick={() => openEditor(h)}>✏️ Edit</button>
-        <button data-qa="note" onClick={() => openNoteEditor(h)}>✎ Note</button>
-        <button data-qa="tag" onClick={() => openTagEditor(h)}># Tag</button>
-        <button data-qa="copy" onClick={copy}>⧉ Copy</button>
-        <button data-qa="del" title="Delete highlight" aria-label="Delete highlight" onClick={del}>🗑</button>
+        <button data-qa="edit" onClick={() => openEditor(h)}>{t("qaEdit")}</button>
+        <button data-qa="note" onClick={() => openNoteEditor(h)}>{t("qaNote")}</button>
+        <button data-qa="tag" onClick={() => openTagEditor(h)}>{t("qaTag")}</button>
+        <button data-qa="copy" onClick={copy}>{t("qaCopy")}</button>
+        <button data-qa="del" title={t("qaDelete")} aria-label={t("qaDelete")} onClick={del}>🗑</button>
       </div>
-      {h.readmooNote && <div className="qa-note"><span>Readmoo note</span>{h.readmooNote}</div>}
-      {h.note && <div className="qa-note mine" data-qa="note-view" title="Edit note" onClick={() => openNoteEditor(h)}><span>My note</span>{h.note}</div>}
+      {h.readmooNote && <div className="qa-note"><span>{t("readmooNote")}</span>{h.readmooNote}</div>}
+      {h.note && <div className="qa-note mine" data-qa="note-view" title={t("editNote")} onClick={() => openNoteEditor(h)}><span>{t("myNote")}</span>{h.note}</div>}
       {h.tags.length > 0 && (
         <div className="qa-tags">
-          {h.tags.map((t) => <button key={t} data-qa="gotag" onClick={() => useApp.getState().setMode({ type: "tag", id: t })}>#{t}</button>)}
+          {h.tags.map((tag) => <button key={tag} data-qa="gotag" onClick={() => useApp.getState().setMode({ type: "tag", id: tag })}>#{tag}</button>)}
         </div>
       )}
     </div>

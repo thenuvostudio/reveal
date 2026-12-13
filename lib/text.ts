@@ -10,7 +10,6 @@ export const disp = (h: Highlight): string => (h.html ? (h.plain ?? "") : h.text
 export const READMOO_CUT_AT = 150;
 /** The tag given on import to highlights Readmoo cut short. */
 export const TRUNC_TAG = "truncated";
-export const TRUNC_HELP = `Readmoo's CSV export keeps only the first ${READMOO_CUT_AT} characters of a long highlight. Open the book in Readmoo, copy the full highlight, and paste it in with ✏️ Edit.`;
 /** Does this text, as Readmoo exported it, look cut short: exactly 150 characters, then "..."? */
 export const isReadmooCut = (text: string): boolean => text.endsWith("...") && [...text].length === READMOO_CUT_AT + 3;
 /** Should the "truncated by Readmoo" label show: Readmoo cut it, and the reader hasn't edited in the full text yet. */

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { create } from "zustand";
+import { t } from "@/lib/i18n";
 
 /** A dialog is any React node; it gets a `close` function. Dialogs stack; Esc / backdrop closes the top one. */
 interface DialogEntry { id: number; node: () => ReactNode; close: () => void; wide?: boolean }
@@ -56,7 +57,7 @@ function Modal({ entry: d }: { entry: DialogEntry }) {
   return <div ref={ref} className={`modal ${d.wide ? "wide" : ""}`} role="dialog" aria-modal="true">{d.node()}</div>;
 }
 
-export function confirmBox(title: string, body: ReactNode, okLabel = "OK", danger = false): Promise<boolean> {
+export function confirmBox(title: string, body: ReactNode, okLabel: string = t("ok"), danger = false): Promise<boolean> {
   return new Promise((resolve) => {
     let done = false;
     const fin = (v: boolean) => { if (!done) { done = true; resolve(v); } };
@@ -64,7 +65,7 @@ export function confirmBox(title: string, body: ReactNode, okLabel = "OK", dange
       <>
         <h3>{title}</h3><p>{body}</p>
         <div className="foot">
-          <button className="btn" onClick={() => { fin(false); close(); }}>Cancel</button>
+          <button className="btn" onClick={() => { fin(false); close(); }}>{t("cancel")}</button>
           <AutoFocusButton className={`btn primary ${danger ? "danger" : ""}`} onClick={() => { fin(true); close(); }} data-ok>{okLabel}</AutoFocusButton>
         </div>
       </>
@@ -80,7 +81,7 @@ export function choiceBox<T>(title: string, body: ReactNode, choices: { label: s
       <>
         <h3>{title}</h3><p>{body}</p>
         <div className="foot">
-          <button className="btn" onClick={() => { fin(null); close(); }}>Cancel</button>
+          <button className="btn" onClick={() => { fin(null); close(); }}>{t("cancel")}</button>
           {choices.map((c, i) => (
             <button key={i} className={`btn ${c.primary ? "primary" : ""} ${c.danger ? "danger" : ""}`} onClick={() => { fin(c.value); close(); }}>{c.label}</button>
           ))}
@@ -101,11 +102,11 @@ function PromptBody({ title, value, okLabel, placeholder, onOk, close }: { title
       <div className="imp-row" style={{ border: 0, padding: 0, background: "none" }}>
         <input id="rn" ref={ref} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") go(); }} />
       </div>
-      <div className="foot"><button className="btn" onClick={close}>Cancel</button><button className="btn primary" data-ok onClick={go}>{okLabel}</button></div>
+      <div className="foot"><button className="btn" onClick={close}>{t("cancel")}</button><button className="btn primary" data-ok onClick={go}>{okLabel}</button></div>
     </>
   );
 }
-export function promptName(title: string, value: string, okLabel: string, onOk: (v: string) => void, placeholder = "Name") {
+export function promptName(title: string, value: string, okLabel: string, onOk: (v: string) => void, placeholder: string = t("name")) {
   openDialog((close) => <PromptBody title={title} value={value} okLabel={okLabel} placeholder={placeholder} onOk={onOk} close={close} />);
 }
 

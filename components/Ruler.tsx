@@ -6,6 +6,7 @@ import { rulerItems, type RulerItem } from "@/lib/feed";
 import { bookById } from "@/lib/library";
 import { bus } from "./bus";
 import { toast } from "./toast";
+import { t, useT } from "@/lib/i18n";
 
 const SETTLE_MS = 450; // after the last scroll step, wait this long before loading the new selection
 const mod = (a: number, m: number) => ((a % m) + m) % m;
@@ -24,6 +25,7 @@ export default function Ruler() {
   const filter = useApp((s) => s.filter);
   const mode = useApp((s) => s.mode);
   const bookId = useFeedPos((s) => s.bookId);
+  useT();
   const items: RulerItem[] = useMemo(() => rulerItems(lib, filter), [version, filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const [W, setW] = useState(() => window.innerWidth);
   const [open, setOpen] = useState(false);
@@ -103,7 +105,7 @@ export default function Ruler() {
   }, [settle, syncToMode]);
   const choose = useCallback(() => {
     const it = geo.current.items[curIndex()]; if (!it) return;
-    if (!it.count) { toast(`“${it.label}” has no highlights yet`); return; }
+    if (!it.count) { toast(t("rulerEmpty", it.label)); return; }
     settle(); close();
   }, [settle, close]);
 
@@ -175,7 +177,7 @@ export default function Ruler() {
     <>
       <div className={`bar ${open ? "open" : ""}`} id="bar">
         <span className="progress" id="prog" data-testid="progress">{book?.title ?? ""}</span>
-        <button className="bm" id="bm" ref={bmRef} aria-label="Choose a book, folder or tag"
+        <button className="bm" id="bm" ref={bmRef} aria-label={t("rulerOpen")}
           onPointerEnter={(e) => {
             // Only a real mouse hovers. A finger's tap also reports "entering" just before its click,
             // which used to open the ruler and let the click close it again straight away.

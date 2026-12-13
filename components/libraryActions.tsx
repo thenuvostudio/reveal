@@ -5,54 +5,54 @@ import { downloadText } from "@/lib/exporters";
 import { serialize, validateLib, mergeLib } from "@/lib/library";
 import { choiceBox, confirmBox, promptName } from "./dialogs";
 import { toast } from "./toast";
+import { t } from "@/lib/i18n";
 
 const st = () => useApp.getState();
 
 export function newFolder(parentId: string | null) {
   const parent = parentId ? L.folderById(st().lib, parentId) : undefined;
-  promptName(parent ? `New subfolder in “${parent.name}”` : "New folder", "", "Create", (name) => {
+  promptName(parent ? t("newSubfolderIn", parent.name) : t("newFolder"), "", t("create"), (name) => {
     const lib = st().lib;
     lib.folders.push({ id: L.uid(), name, parentId: parent ? parent.id : null, collapsed: false });
     if (parent) L.expandTo(lib, parent.id);
     st().commit();
-    toast(`Folder “${name}” created. Drag books onto it.`);
-  }, "Folder name");
+    toast(t("folderCreated", name));
+  }, t("folderName"));
 }
 export function renameFolder(id: string) {
   const f = L.folderById(st().lib, id); if (!f) return;
-  promptName("Rename folder", f.name, "Save", (v) => { f.name = v; st().commit(); });
+  promptName(t("renameFolder"), f.name, t("save"), (v) => { f.name = v; st().commit(); });
 }
 export async function deleteFolderFlow(id: string) {
   const lib = st().lib, f = L.folderById(lib, id); if (!f) return;
   const nb = L.booksUnder(lib, id).length, nf = L.descendantIds(lib, id).size - 1;
-  const where = f.parentId ? `“${L.folderById(lib, f.parentId)?.name}”` : "the top level";
-  const what = [nb ? `${nb} book${nb === 1 ? "" : "s"}` : "", nf ? `${nf} subfolder${nf === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
-  if (!(await confirmBox("Delete this folder?", `“${f.name}” is removed. ${what ? `Its ${what} move to ${where}. No highlights are deleted.` : "It's empty."}`, "Delete folder", true))) return;
+  const where = f.parentId ? L.folderById(lib, f.parentId)?.name ?? null : null;
+  if (!(await confirmBox(t("deleteFolderQ"), t("deleteFolderBody", f.name, nb, nf, where), t("deleteFolderBtn"), true))) return;
   L.deleteFolder(lib, id);
   st().commit();
 }
 export function renameBookFlow(id: string) {
   const b = L.bookById(st().lib, id); if (!b) return;
-  promptName("Rename book", b.title, "Save", (v) => {
+  promptName(t("renameBook"), b.title, t("save"), (v) => {
     const s = st();
     const merging = s.lib.books.some((x) => x.title === v && x.id !== id);
     const survivor = L.renameBook(s.lib, id, v);
     if (merging) {
       if (s.mode.type === "book" && s.mode.id === id) useApp.setState({ mode: { type: "book", id: survivor, seed: 0 } });
-      toast(`Merged into the existing book “${v}”`);
+      toast(t("mergedInto", v));
     }
     s.commit();
   });
 }
 export async function deleteBookFlow(id: string) {
   const lib = st().lib, b = L.bookById(lib, id); if (!b) return;
-  if (!(await confirmBox("Delete this book?", `“${b.title}” and its ${L.hlsOf(lib, id).length} highlights, with your notes and tags, are removed.`, "Delete book", true))) return;
+  if (!(await confirmBox(t("deleteBookQ"), t("deleteBookBody", b.title, L.hlsOf(lib, id).length), t("deleteBookBtn"), true))) return;
   L.deleteBook(lib, id);
   st().commit();
-  toast("Book deleted");
+  toast(t("bookDeleted"));
 }
 export function renameTagFlow(tag: string) {
-  promptName("Rename tag", tag, "Save", (v) => {
+  promptName(t("renameTag"), tag, t("save"), (v) => {
     const to = v.replace(/^#/, "");
     const s = st();
     L.renameTag(s.lib, tag, to);
@@ -61,16 +61,16 @@ export function renameTagFlow(tag: string) {
   });
 }
 export async function removeTagFlow(tag: string) {
-  if (!(await confirmBox("Remove this tag?", `“#${tag}” is removed from every highlight. The highlights stay.`, "Remove", true))) return;
+  if (!(await confirmBox(t("removeTagQ"), t("removeTagBody", tag), t("remove"), true))) return;
   L.removeTag(st().lib, tag);
   st().commit();
 }
 export function moveItemFlow(type: "book" | "folder", id: string, target: string | null) {
   const lib = st().lib;
-  if (type === "folder" && target && L.descendantIds(lib, id).has(target)) { toast("A folder can't go inside itself."); return; }
+  if (type === "folder" && target && L.descendantIds(lib, id).has(target)) { toast(t("folderIntoItself")); return; }
   if (!L.moveItem(lib, type, id, target)) return;
   const name = type === "book" ? L.bookById(lib, id)?.title : L.folderById(lib, id)?.name;
-  toast(type === "book" ? `Moved “${name}” to ${target ? "“" + L.folderById(lib, target)?.name + "”" : "the top level"}` : `Moved folder “${name}”`);
+  toast(type === "book" ? t("movedBook", name ?? "", target ? L.folderById(lib, target)?.name ?? "" : null) : t("movedFolder", name ?? ""));
   st().commit();
 }
 
@@ -84,24 +84,24 @@ export async function restoreFromJSON(file: File) {
     const cur = st().lib;
     let how: "merge" | "replace" | null = "replace";
     if (cur.highlights.length) {
-      how = await choiceBox("Restore backup", `Backup has ${data.highlights.length} highlights in ${data.books.length} books. You currently have ${cur.highlights.length}.`,
-        [{ label: "Merge into current", value: "merge" as const, primary: true }, { label: "Replace everything", value: "replace" as const, danger: true }]);
+      how = await choiceBox(t("restoreTitle"), t("restoreBody", data.highlights.length, data.books.length, cur.highlights.length),
+        [{ label: t("mergeIntoCurrent"), value: "merge" as const, primary: true }, { label: t("replaceEverything"), value: "replace" as const, danger: true }]);
       if (!how) return;
     }
     if (how === "merge") { mergeLib(cur, data); st().replaceLib(cur); } else st().replaceLib(data);
-    toast("Library restored.");
-  } catch (e) { toast("Couldn't restore: " + (e as Error).message); }
+    toast(t("restored"));
+  } catch (e) { toast(t("restoreFailed", (e as Error).message)); }
 }
 export async function openLibraryFileFlow() {
-  const msg = await st().openLibraryFile((count) => choiceBox("Open library file", `This browser already has ${count} highlights. What should happen?`,
-    [{ label: "Merge both", value: "merge" as const, primary: true }, { label: "Replace with file", value: "replace" as const, danger: true }]));
-  if (msg) toast(msg); else if (msg === null) toast(`Opened library file — ${st().lib.highlights.length} highlights`);
+  const msg = await st().openLibraryFile((count) => choiceBox(t("openFileTitle"), t("openFileBody", count),
+    [{ label: t("mergeBoth"), value: "merge" as const, primary: true }, { label: t("replaceWithFile"), value: "replace" as const, danger: true }]));
+  if (msg) toast(msg); else if (msg === null) toast(t("openedFile", st().lib.highlights.length));
 }
 export async function linkFileFlow() {
   const msg = await st().linkNewFile();
-  if (msg) toast(msg); else if (msg === null) toast("Library linked. Changes now save to " + st().file.handle?.name);
+  if (msg) toast(msg); else if (msg === null) toast(t("linkedFile", st().file.handle?.name ?? ""));
 }
 export async function wipeLibrary() {
-  if (!(await confirmBox("Delete the entire library?", "All books, highlights, notes, tags, folders and backgrounds in this browser are erased. Consider downloading a backup first.", "Delete everything", true))) return;
+  if (!(await confirmBox(t("wipeQ"), t("wipeBody"), t("wipeBtn"), true))) return;
   st().replaceLib(L.emptyLib());
 }

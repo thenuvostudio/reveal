@@ -1,7 +1,9 @@
+import { t } from "./i18n";
+
 /** Shrinks an uploaded picture to at most 1920px on its longest side and keeps it under ~900 KB as JPEG. */
 export function resizeImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (!/^image\//.test(file.type)) { reject(new Error("Please choose an image file.")); return; }
+    if (!/^image\//.test(file.type)) { reject(new Error(t("chooseImage"))); return; }
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
@@ -15,7 +17,7 @@ export function resizeImage(file: File): Promise<string> {
       while (d.length > 900000 && q > 0.45) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
       resolve(d);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't read that image.")); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t("cantReadImage"))); };
     img.src = url;
   });
 }

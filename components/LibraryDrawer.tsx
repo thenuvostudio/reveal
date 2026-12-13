@@ -10,6 +10,7 @@ import { drawerVars } from "@/lib/palettes";
 import { READMOO_CUT_AT, TRUNC_TAG } from "@/lib/text";
 import { useDrawerFocus } from "./useDrawerFocus";
 import { openFolderColorDialog } from "./FolderColorDialog";
+import { localeTag, useT } from "@/lib/i18n";
 
 /** On phones the full-screen Library drawer is tinted with the "Plants" set (see the phone block in globals.css). */
 const PHONE_COLORS = drawerVars("plants");
@@ -30,6 +31,7 @@ export default function LibraryDrawer() {
   const treeVersion = useApp((s) => s.treeVersion);
   const mode = useApp((s) => s.mode);
   const file = useApp((s) => s.file);
+  const t = useT();
   const [menu, setMenuRaw] = useState<Menu>(null);
   const [sub, setSub] = useState<Sub>(null);
   const setMenu = (m: Menu) => { setSub(null); setMenuRaw(m); };
@@ -91,7 +93,7 @@ export default function LibraryDrawer() {
   const moveTargets = (type: "book" | "folder", id: string): SubItem[] | undefined => {
     const cur = (type === "book" ? bookById(lib, id)?.folderId : folderById(lib, id)?.parentId) ?? null;
     const skip = type === "folder" ? descendantIds(lib, id) : new Set<string>();
-    const out: SubItem[] = [{ label: type === "book" ? "Top level (no folder)" : "Top level", current: cur === null, run: () => A.moveItemFlow(type, id, null) }];
+    const out: SubItem[] = [{ label: type === "book" ? t("topLevelNoFolder") : t("topLevel"), current: cur === null, run: () => A.moveItemFlow(type, id, null) }];
     (function walk(pid: string | null, depth: number) {
       childFolders(lib, pid).forEach((f) => {
         if (skip.has(f.id)) return;
@@ -102,26 +104,26 @@ export default function LibraryDrawer() {
     return out.length > 1 ? out : undefined; // nowhere else to go
   };
   const moveItem = (type: "book" | "folder", id: string): MenuItem[] => {
-    const t = moveTargets(type, id);
-    return t ? [{ label: type === "book" ? "📁 Move to folder" : "📁 Move to", sub: t }] : [];
+    const targets = moveTargets(type, id);
+    return targets ? [{ label: type === "book" ? t("moveToFolder") : t("moveTo"), sub: targets }] : [];
   };
   const bookMenu = (id: string): (MenuItem | "-")[] => [
-    { label: "✏️ Rename…", run: () => A.renameBookFlow(id) },
+    { label: t("renameMenu"), run: () => A.renameBookFlow(id) },
     ...moveItem("book", id),
     "-",
-    { label: "🗑 Delete book…", danger: true, run: () => A.deleteBookFlow(id) },
+    { label: t("deleteBookMenu"), danger: true, run: () => A.deleteBookFlow(id) },
   ];
   const folderMenu = (id: string): (MenuItem | "-")[] => [
-    { label: "✏️ Rename…", run: () => A.renameFolder(id) },
-    { label: "＋ New subfolder…", run: () => A.newFolder(id) },
-    { label: "🎨 Colour…", run: () => openFolderColorDialog(id) },
+    { label: t("renameMenu"), run: () => A.renameFolder(id) },
+    { label: t("newSubfolderMenu"), run: () => A.newFolder(id) },
+    { label: t("colourMenu"), run: () => openFolderColorDialog(id) },
     ...moveItem("folder", id),
     "-",
-    { label: "🗑 Delete folder…", danger: true, run: () => A.deleteFolderFlow(id) },
+    { label: t("deleteFolderMenu"), danger: true, run: () => A.deleteFolderFlow(id) },
   ];
-  const tagMenu = (t: string): (MenuItem | "-")[] => [
-    { label: "✏️ Rename tag…", run: () => A.renameTagFlow(t) },
-    { label: "🗑 Remove from all highlights…", danger: true, run: () => A.removeTagFlow(t) },
+  const tagMenu = (tag: string): (MenuItem | "-")[] => [
+    { label: t("renameTagMenu"), run: () => A.renameTagFlow(tag) },
+    { label: t("removeTagMenu"), danger: true, run: () => A.removeTagFlow(tag) },
   ];
 
   /* drag & drop */
@@ -142,9 +144,9 @@ export default function LibraryDrawer() {
 
   const counts = new Map<string, number>();
   lib.highlights.forEach((h) => counts.set(h.bookId, (counts.get(h.bookId) || 0) + 1));
-  const active = (t: string, id: string) => (mode.type === t && mode.id === id ? "active" : "");
+  const active = (type: string, id: string) => (mode.type === type && mode.id === id ? "active" : "");
   const pad = (d: number) => ({ paddingLeft: 8 + d * 18 });
-  const More = ({ items }: { items: (MenuItem | "-")[] }) => <button className="more" data-more aria-label="More" onClick={(e) => showMenu(e, items)}>⋯</button>;
+  const More = ({ items }: { items: (MenuItem | "-")[] }) => <button className="more" data-more aria-label={t("more")} onClick={(e) => showMenu(e, items)}>⋯</button>;
   const bookRow = (b: (typeof lib.books)[number], d: number) => (
     <div key={b.id} className={`lrow book ${active("book", b.id)} ${dragging === "book" + b.id ? "dragging-row" : ""}`} style={pad(d)} data-kind="book" data-id={b.id} title={b.title}
       onClick={() => go("book", b.id)} {...dragProps("book", b.id)}>
@@ -156,7 +158,7 @@ export default function LibraryDrawer() {
     return [
       <div key={f.id} className={`lrow folder ${active("folder", f.id)} ${dropTarget === f.id ? "drop-target" : ""} ${dragging === "folder" + f.id ? "dragging-row" : ""}`} style={pad(d)}
         data-kind="folder" data-id={f.id} title={f.name} onClick={() => go("folder", f.id)} {...dragProps("folder", f.id)} {...dropProps(f.id)}>
-        <span className={`caret ${f.collapsed ? "" : "open"} ${kids ? "" : "empty"}`} data-caret aria-label={f.collapsed ? "Expand" : "Collapse"}
+        <span className={`caret ${f.collapsed ? "" : "open"} ${kids ? "" : "empty"}`} data-caret aria-label={f.collapsed ? t("expand") : t("collapse")}
           onClick={(e) => { e.stopPropagation(); useApp.getState().toggleFolder(f.id); }}>▸</span>
         <span className={`sw bgf-${cls(f.id)}`} /><span className="t">{f.name}</span><span className="c">{booksUnder(lib, f.id).length} 📖</span><More items={folderMenu(f.id)} />
       </div>,
@@ -167,36 +169,36 @@ export default function LibraryDrawer() {
 
   /* library file & backup */
   const fileItems: (MenuItem | "-")[] = [];
-  if (file.handle && !file.ok) fileItems.push({ label: "🔌 Reconnect to " + file.handle.name, run: async () => { if (await useApp.getState().reconnectFile()) toast("Reconnected"); } });
-  if (fsSupported()) fileItems.push({ label: "💾 Save library to a file & auto-save…", run: A.linkFileFlow }, { label: "📂 Open library file…", run: A.openLibraryFileFlow });
-  fileItems.push("-", { label: "⬇ Download backup (.json)", run: A.downloadBackup }, { label: "♻️ Restore or merge from backup…", run: () => bus.pickJSON?.() });
-  if (file.handle) fileItems.push("-", { label: "Stop auto-saving to file", run: async () => { await useApp.getState().unlinkFile(); toast("Stopped auto-saving. The file itself is untouched."); } });
-  fileItems.push("-", { label: "🗑 Delete entire library…", danger: true, run: A.wipeLibrary });
+  if (file.handle && !file.ok) fileItems.push({ label: t("reconnectTo", file.handle.name), run: async () => { if (await useApp.getState().reconnectFile()) toast(t("reconnected")); } });
+  if (fsSupported()) fileItems.push({ label: t("linkFileMenu"), run: A.linkFileFlow }, { label: t("openFileMenu"), run: A.openLibraryFileFlow });
+  fileItems.push("-", { label: t("downloadBackup"), run: A.downloadBackup }, { label: t("restoreMenu"), run: () => bus.pickJSON?.() });
+  if (file.handle) fileItems.push("-", { label: t("stopAutoSave"), run: async () => { await useApp.getState().unlinkFile(); toast(t("stoppedAutoSave")); } });
+  fileItems.push("-", { label: t("wipeMenu"), danger: true, run: A.wipeLibrary });
   const fst = file.handle ? (file.ok ? "on" : "warn") : "";
   const fhint = file.handle
-    ? (file.ok ? `Linked to “${file.handle.name}”. Every change is written to it automatically.${file.lastSave ? " Last saved " + file.lastSave.toLocaleTimeString() + "." : ""}` : `Linked to “${file.handle.name}”, but the browser needs your permission again to write to it.`)
-    : (fsSupported() ? "Link your library to a .json file (for example next to this app, or in Dropbox) to carry it anywhere." : "");
+    ? (file.ok ? t("linkedOk", file.handle.name) + (file.lastSave ? t("lastSaved", file.lastSave.toLocaleTimeString(localeTag())) : "") : t("linkedNeedsPermission", file.handle.name))
+    : (fsSupported() ? t("linkHint") : "");
 
   return (
-    <aside className={`drawer left ${open ? "open" : ""}`} id="library" ref={asideRef} inert={!open} style={PHONE_COLORS} aria-label="Library" aria-hidden={!open} data-testid="library">
-      <div className="dh"><h2>Library</h2><button className="x" data-close aria-label="Close library" onClick={() => useApp.getState().setDrawer(null)}>×</button></div>
+    <aside className={`drawer left ${open ? "open" : ""}`} id="library" ref={asideRef} inert={!open} style={PHONE_COLORS} aria-label={t("library")} aria-hidden={!open} data-testid="library">
+      <div className="dh"><h2>{t("library")}</h2><button className="x" data-close aria-label={t("closeLibrary")} onClick={() => useApp.getState().setDrawer(null)}>×</button></div>
       {open && (
         <div className="db" id="libBody">
-          <div className={`lsec ${dropTarget === "" ? "drop-target" : ""}`} title="Drop a book or folder here to move it to the top level" {...dropProps("")}>
-            <span>Books · {lib.books.length}</span>
-            <span className="acts"><button data-lib="new-folder" onClick={() => A.newFolder(null)}>＋ Folder</button><button data-lib="import" onClick={() => bus.pickCSV?.()}>＋ Import</button></span>
+          <div className={`lsec ${dropTarget === "" ? "drop-target" : ""}`} title={t("dropToTop")} {...dropProps("")}>
+            <span>{t("booksCount", lib.books.length)}</span>
+            <span className="acts"><button data-lib="new-folder" onClick={() => A.newFolder(null)}>{t("addFolder")}</button><button data-lib="import" onClick={() => bus.pickCSV?.()}>{t("addImport")}</button></span>
           </div>
-          {lib.books.length || lib.folders.length ? [...tree(null, 0), ...booksIn(lib, null).map((b) => bookRow(b, 0))] : <div className="lempty">No books yet. Import a Readmoo CSV to start.</div>}
-          <div className="lsec"><span>Tags · {tags.length}</span></div>
-          {tags.length ? tags.map(([t, c]) => (
-            <div key={t} className={`lrow tag ${active("tag", t)}`} data-kind="tag" data-id={t} onClick={() => go("tag", t)}>
-              <span className="caret-sp" /><span className="t"># {t}</span><span className="c">{c}</span><More items={tagMenu(t)} />
+          {lib.books.length || lib.folders.length ? [...tree(null, 0), ...booksIn(lib, null).map((b) => bookRow(b, 0))] : <div className="lempty">{t("noBooks")}</div>}
+          <div className="lsec"><span>{t("tagsCount", tags.length)}</span></div>
+          {tags.length ? tags.map(([tag, c]) => (
+            <div key={tag} className={`lrow tag ${active("tag", tag)}`} data-kind="tag" data-id={tag} onClick={() => go("tag", tag)}>
+              <span className="caret-sp" /><span className="t"># {tag}</span><span className="c">{c}</span><More items={tagMenu(tag)} />
             </div>
           )).flatMap((row, i) => tags[i][0] === TRUNC_TAG
-            ? [row, <div key="trunc-help" className="taghelp" data-testid="trunc-help">These highlights were cut short by Readmoo&apos;s CSV export, which keeps only the first {READMOO_CUT_AT} characters. Open each one in Readmoo, copy the full highlight, and paste it in with ✏️ Edit. Remove the tag once it&apos;s fixed.</div>]
-            : [row]) : <div className="lempty">Click a quote, then “# Tag” to add tags.</div>}
+            ? [row, <div key="trunc-help" className="taghelp" data-testid="trunc-help">{t("truncTagHelp", READMOO_CUT_AT)}</div>]
+            : [row]) : <div className="lempty">{t("noTags")}</div>}
           <div id="fileSec">
-            <div className="lsec"><span>Library file &amp; backup</span><span className={`fstat ${fst}`}><i />{file.handle ? (file.ok ? "Auto-saving" : "Needs permission") : "Saved in this browser"}</span></div>
+            <div className="lsec"><span>{t("fileSection")}</span><span className={`fstat ${fst}`}><i />{file.handle ? (file.ok ? t("fileAutoSaving") : t("fileNeedsPermission")) : t("fileInBrowser")}</span></div>
             {fhint && <div className="fhint">{fhint}</div>}
             <div className="fbtns">
               {fileItems.map((it, i) => it === "-" ? <hr key={i} /> : <button key={i} className={`dbtn ${it.danger ? "danger" : ""}`} data-file={i} onClick={it.run}>{it.label}</button>)}
@@ -221,11 +223,11 @@ export default function LibraryDrawer() {
             return (
               <div className={`pop sub ${sub.side}`} role="menu" aria-label={parent.label.replace(/^\S+\s/, "")} ref={subRef} style={{ top: sub.top }} data-testid="row-submenu"
                 onKeyDown={(e) => { if (e.key === "ArrowLeft") { e.preventDefault(); closeSub(true); } }}>
-                {sub.side === "over" && <><button className="back" onClick={() => closeSub(true)}>‹ Back</button><hr /></>}
+                {sub.side === "over" && <><button className="back" onClick={() => closeSub(true)}>{t("back")}</button><hr /></>}
                 {parent.sub!.map((s, j) => (
                   <button key={j} role="menuitem" disabled={s.current} className={s.current ? "current" : ""} style={{ paddingLeft: 10 + (s.depth || 0) * 16 }}
                     onClick={() => { setMenu(null); s.run(); }}>
-                    <span className="t">{s.label}</span>{s.current && <span className="chk" aria-label="(current)">✓</span>}
+                    <span className="t">{s.label}</span>{s.current && <span className="chk" aria-label={t("current")}>✓</span>}
                   </button>
                 ))}
               </div>

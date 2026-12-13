@@ -1,5 +1,7 @@
 # Reveal
 
+**English** | [繁體中文](README.zh-TW.md)
+
 <div align="center" style="text-align:center">
   <img src="public/icon.svg" alt="Reveal app icon" width="96" style="display:block;margin:0 auto">
   <p><em>Reveal highlights. Review books.</em></p>
@@ -21,9 +23,7 @@ Reveal is a reader for your [Readmoo](https://readmoo.com) book highlights.
 ![The ruler open at the bottom of Reveal, listing books, folders and tags](docs/assets/using-it-ruler.jpg)
 
 ## Backups
-Nothing is uploaded: the website only serves the app's files and never sees your highlights.
-Use a backup to move your library to another browser or device.
+Nothing is uploaded: the website never sees your highlights.
 
-- **Download a backup:** Library → **Download backup (.json)**. Settings such as font size and theme are not included.
-- **Restore:** drop the `.json` file onto the window, or Library → **Restore or merge from backup…**. Choose **Merge into current** to add only what's missing, or **Replace everything**.
-- **Auto-save to a file (Chrome):** Library → **Open library file…** links a JSON file on your computer, which Reveal rewrites after every change.
+- **Download a backup:** Library → **Download backup (.json)** to move your library to another browser or device.
+- **Restore:** drop the `.json` file onto the window, or Library → **Restore or merge from backup…**.

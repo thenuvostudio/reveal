@@ -1,30 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { BUILTIN_PALETTES, MAX_LUMINANCE, contrast, drawerColors, ORIGINAL_ID, allPalettes, findPalette, isBuiltin, luminance, normalizeHex, toHex, toRgb, toned, validPalettes } from "@/lib/palettes";
-import { bgStyles, colorGradient, cssUrl, gradOf, paletteGradient, paletteIndex, rerollSeed } from "@/lib/colors";
+import { BUILTIN_PALETTES, MAX_LUMINANCE, contrast, drawerColors, ORIGINAL_ID, allPalettes, luminance, normalizeHex, toHex, toRgb, toned, validPalettes } from "@/lib/palettes";
+import { bgStyles, colorGradient, cssUrl, gradOf, rerollSeed } from "@/lib/colors";
 import { emptyLib } from "@/lib/library";
 
 const earth = BUILTIN_PALETTES.find((p) => p.id === "earth")!;
 
 describe("the natural colour list", () => {
-  it("has seven sets and 24 colours, all valid and all different", () => {
+  it("has seven sets of five colours, 35 in all, all valid and all different", () => {
     expect(BUILTIN_PALETTES.map((p) => p.name)).toEqual(["Paper and cloth", "Earth", "Wood", "Stone", "Plants", "Water and sky", "Accents"]);
+    expect(BUILTIN_PALETTES.every((p) => p.colors.length === 5)).toBe(true);
     const colors = BUILTIN_PALETTES.flatMap((p) => p.colors);
-    expect(colors).toHaveLength(24);
-    expect(new Set(colors.map((c) => c.toLowerCase())).size).toBe(24);
+    expect(new Set(colors.map((c) => c.toLowerCase())).size).toBe(35); // no colour in two sets
     expect(colors.every((c) => normalizeHex(c) === c.toLowerCase())).toBe(true);
     expect(new Set(BUILTIN_PALETTES.map((p) => p.id)).size).toBe(7);
-    expect(earth.colors).toEqual(["#CDB891", "#B5795A", "#A65F45", "#6B4E3A"]);
+    expect(earth.colors).toEqual(["#CDB891", "#B88A3E", "#B5795A", "#A65F45", "#6B4E3A"]);
   });
-  it("finds sets by id; Original and unknown ids are no set", () => {
+  it("lists your own sets after the built-in ones", () => {
     const mine = { id: "c1", name: "Mine", colors: ["#111111", "#222222"] };
-    expect(findPalette("earth", [])).toBe(earth);
-    expect(findPalette("c1", [mine])).toBe(mine);
-    expect(findPalette(ORIGINAL_ID, [mine])).toBeNull();
-    expect(findPalette("gone", [mine])).toBeNull();
-    expect(allPalettes([mine])).toHaveLength(8);
-    expect(isBuiltin("earth")).toBe(true);
-    expect(isBuiltin(ORIGINAL_ID)).toBe(true);
-    expect(isBuiltin("c1")).toBe(false);
+    expect(allPalettes([mine])).toEqual([...BUILTIN_PALETTES, mine]);
   });
 });
 
@@ -62,48 +55,26 @@ describe("toning for white text", () => {
   });
 });
 
-describe("gradients from a set", () => {
-  it("gives every book one colour of the set, always the same one", () => {
-    const tones = earth.colors.map((c) => toHex(toned(c)));
-    const seen = new Set<string>();
-    for (let i = 0; i < 60; i++) {
-      const g = paletteGradient(earth, "bbook" + i);
-      expect(tones).toContain(g.c1);
-      expect(g.c1).toBe(tones[paletteIndex(earth, "bbook" + i)]);
-      expect(paletteGradient(earth, "bbook" + i)).toEqual(g);
-      expect(g.css).not.toContain("hsl(");
-      expect(g.css.match(/#[0-9a-f]{6}/g)!.every((h) => luminance(toRgb(h)) <= MAX_LUMINANCE + 1e-9)).toBe(true);
-      seen.add(g.c1);
-    }
-    expect(seen.size).toBe(4); // all four colours get used
-  });
-  it("works with the smallest set", () => {
-    const two = { id: "c2", name: "Two", colors: ["#112233", "#445566"] };
-    const g = paletteGradient(two, "bx");
-    expect(["#112233", "#445566"]).toContain(g.c1);
-  });
-  it("gradOf and bgStyles use the set when there is one, the original gradients when not", () => {
+describe("automatic gradients", () => {
+  it("every book and folder gets its own random gradient, always the same one", () => {
     const lib = emptyLib();
     lib.folders.push({ id: "f1", name: "F", parentId: null });
     lib.books.push({ id: "b1", title: "One", folderId: "f1" }, { id: "b2", title: "Two", folderId: null, bgImage: "data:image/jpeg;base64,AAAA" });
-    expect(gradOf("b", lib.books[0]).css).toContain("hsl(");
-    expect(gradOf("b", lib.books[0], earth)).toEqual(paletteGradient(earth, "bb1"));
-    const plain = bgStyles(lib), themed = bgStyles(lib, earth);
-    expect(plain).toContain("hsl(");
-    expect(themed).not.toContain("hsl(");
-    const g = paletteGradient(earth, "bb1");
-    expect(themed).toContain(`.bgb-b1{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}`); // the colour shows behind a page not yet painted
-    expect(themed).toContain(`.bgf-f1{background-image:${paletteGradient(earth, "ff1").css}}`);
-    expect(themed).toContain('.bgb-b2{background-image:url("data:image/jpeg;base64,AAAA");background-color:#2b2622}'); // an image still wins
+    const g = gradOf("b", lib.books[0]);
+    expect(g.css).toContain("hsl(");
+    expect(gradOf("b", lib.books[0])).toEqual(g);
+    const css = bgStyles(lib);
+    expect(css).toContain(`.bgb-b1{background-image:${g.css};background-color:color-mix(in srgb, ${g.c1}, ${g.c2})}`); // the colour shows behind a page not yet painted
+    expect(css).toContain(`.bgf-f1{background-image:${gradOf("f", lib.folders[0]).css}}`);
+    expect(css).toContain('.bgb-b2{background-image:url("data:image/jpeg;base64,AAAA");background-color:#2b2622}'); // an image wins
+    expect(css).not.toContain("bg-all"); // All keeps its one background from globals.css
   });
-  it("“New colour” lands on a different colour of the set", () => {
+  it("“New colour” gives the book a fresh seed, and so another gradient", () => {
     const book = { id: "b1", title: "One", folderId: null as string | null, bgSeed: "" };
-    for (let i = 0; i < 25; i++) {
-      const before = paletteIndex(earth, "b" + book.id + book.bgSeed);
-      book.bgSeed = rerollSeed("b", book, earth);
-      expect(paletteIndex(earth, "b" + book.id + book.bgSeed)).not.toBe(before);
-    }
-    expect(rerollSeed("b", book, null)).toMatch(/^[a-z0-9]+$/);
+    const before = gradOf("b", book).css;
+    book.bgSeed = rerollSeed();
+    expect(book.bgSeed).toMatch(/^[a-z0-9]+$/);
+    expect(gradOf("b", book).css).not.toBe(before);
   });
 });
 
@@ -142,14 +113,12 @@ describe("background CSS", () => {
   it("cssUrl removes every character that could end the CSS string early", () => {
     for (const ch of ['"', "\\", "\n", "\r", "\f", "\t", "\u0000", "\u007f"]) expect(cssUrl(`a${ch}b`)).toBe('url("ab")');
   });
-  it("a folder with a picked colour gets a gradient of that colour, whatever the theme", () => {
+  it("a folder with a picked colour gets a gradient of that colour; the others stay automatic", () => {
     const lib = emptyLib();
     lib.folders.push({ id: "f", name: "F", parentId: null, color: "#3f5346" }, { id: "g", name: "G", parentId: null });
-    for (const palette of [null, BUILTIN_PALETTES[0]]) {
-      const css = bgStyles(lib, palette);
-      expect(css).toContain(".bgf-f{background-image:" + colorGradient("#3f5346").css + "}");
-      expect(css).toContain(".bgf-g{background-image:" + gradOf("f", lib.folders[1], palette).css + "}");
-    }
+    const css = bgStyles(lib);
+    expect(css).toContain(".bgf-f{background-image:" + colorGradient("#3f5346").css + "}");
+    expect(css).toContain(".bgf-g{background-image:" + gradOf("f", lib.folders[1]).css + "}");
     expect(luminance(toRgb(colorGradient("#f5f0e6").c1))).toBeLessThanOrEqual(MAX_LUMINANCE); // pale picks are deepened
   });
   it("bgStyles writes no rule for a picture that isn't an inlined image", () => {

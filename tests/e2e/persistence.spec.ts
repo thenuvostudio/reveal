@@ -301,7 +301,7 @@ test.describe("moving data from the HTML version", () => {
     await reload(page);
     await expect(page.locator("#welcome")).toBeHidden();
     await expect(pages(page)).toHaveCount(2); // 3 quotes, two to a page
-    expect(await state<unknown>(page, "s => s.settings")).toEqual({ perScroll: 2, fontSize: 60, position: "random", cursor: "1", withinBook: "chapter", theme: "original", customPalettes: [], lang: "auto" });
+    expect(await state<unknown>(page, "s => s.settings")).toEqual({ perScroll: 2, fontSize: 60, position: "random", cursor: "1", withinBook: "chapter", customPalettes: [], lang: "auto" });
     expect((await lib(page)).highlights).toHaveLength(3);
   });
 

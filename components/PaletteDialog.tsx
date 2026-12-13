@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/store/app";
 import { uid } from "@/lib/library";
-import { MAX_COLORS, MIN_COLORS, ORIGINAL_ID, allPalettes, normalizeHex, type Palette } from "@/lib/palettes";
+import { MAX_COLORS, MIN_COLORS, allPalettes, normalizeHex, type Palette } from "@/lib/palettes";
 import { confirmBox, openDialog } from "./dialogs";
 import { toast } from "./toast";
 import { t, useT } from "@/lib/i18n";
@@ -31,7 +31,7 @@ function PaletteBody({ existing, close }: { existing?: Palette; close: () => voi
       st.setSettings({ customPalettes: custom.map((p) => (p.id === existing.id ? { ...p, name: n, colors } : p)) });
     } else {
       const p: Palette = { id: "c" + uid(), name: n, colors };
-      st.setSettings({ customPalettes: [...custom, p], theme: p.id }); // a new set is put to use straight away
+      st.setSettings({ customPalettes: [...custom, p] });
     }
     toast(t("setSaved", n));
   };
@@ -70,9 +70,6 @@ export function openPaletteDialog(existing?: Palette) {
 export async function deletePaletteFlow(p: Palette) {
   if (!(await confirmBox(t("deleteSetQ"), t("deleteSetBody", p.name), t("delete"), true))) return;
   const st = useApp.getState();
-  st.setSettings({
-    customPalettes: st.settings.customPalettes.filter((x) => x.id !== p.id),
-    ...(st.settings.theme === p.id ? { theme: ORIGINAL_ID } : {}),
-  });
+  st.setSettings({ customPalettes: st.settings.customPalettes.filter((x) => x.id !== p.id) });
   toast(t("setDeleted"));
 }

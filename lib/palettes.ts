@@ -1,24 +1,24 @@
-/** Colour themes: named sets of colours that book and folder backgrounds are built from. */
+/** Colour sets: named groups of colours to pick a folder's colour from. */
 export interface Palette {
   id: string;
   name: string;
   colors: string[]; // "#rrggbb", 2 to 6 of them
 }
 
-/** The theme that keeps the app's own random gradients (the default). */
+/** Was the id of the old "Original" colour theme; kept reserved so no custom set takes it. */
 export const ORIGINAL_ID = "original";
 export const MIN_COLORS = 2;
 export const MAX_COLORS = 6;
 
-/** The natural colour list, grouped by where the colours come from. */
+/** The natural colour list, grouped by where the colours come from: five colours each, no colour in two sets. */
 export const BUILTIN_PALETTES: Palette[] = [
-  { id: "paper", name: "Paper and cloth", colors: ["#EFE9DC", "#E0D6C3", "#D3C7B2", "#B99B74"] }, // unbleached cotton, linen, oatmeal, kraft
-  { id: "earth", name: "Earth", colors: ["#CDB891", "#B5795A", "#A65F45", "#6B4E3A"] },           // sand, clay, terracotta, umber
-  { id: "wood", name: "Wood", colors: ["#D8C3A0", "#A98058", "#5E4433"] },                        // birch, oak, walnut
-  { id: "stone", name: "Stone", colors: ["#B4AEA4", "#6C7278", "#3A3836"] },                      // pebble, slate, charcoal
-  { id: "plants", name: "Plants", colors: ["#A9B09A", "#7C8562", "#6B6A45", "#3F5346"] },         // sage, moss, olive, pine
-  { id: "water", name: "Water and sky", colors: ["#C9D2D3", "#9DB5AE", "#3F4E63"] },              // mist, sea glass, indigo
-  { id: "accents", name: "Accents", colors: ["#C9703F", "#7B2F33", "#B9973F"] },                  // persimmon, azuki red, mustard seed
+  { id: "paper", name: "Paper and cloth", colors: ["#EFE9DC", "#E0D6C3", "#D3C7B2", "#B99B74", "#8F8170"] }, // unbleached cotton, linen, oatmeal, kraft, canvas
+  { id: "earth", name: "Earth", colors: ["#CDB891", "#B88A3E", "#B5795A", "#A65F45", "#6B4E3A"] },           // sand, ochre, clay, terracotta, umber
+  { id: "wood", name: "Wood", colors: ["#D8C3A0", "#A98058", "#8B5A3C", "#5E4433", "#3B2C24"] },             // birch, oak, cedar, walnut, ebony
+  { id: "stone", name: "Stone", colors: ["#B4AEA4", "#8A8985", "#6C7278", "#4F5458", "#3A3836"] },           // pebble, granite, slate, basalt, charcoal
+  { id: "plants", name: "Plants", colors: ["#A9B09A", "#7C8562", "#6B6A45", "#55704F", "#3F5346"] },         // sage, moss, olive, fern, pine
+  { id: "water", name: "Water and sky", colors: ["#C9D2D3", "#9DB5AE", "#6F95A8", "#3F4E63", "#2E4A5C"] },   // mist, sea glass, lake, indigo, deep sea
+  { id: "accents", name: "Accents", colors: ["#C9703F", "#7B2F33", "#B9973F", "#3E4F7A", "#7D8B4A"] },       // persimmon, azuki red, mustard seed, indigo dye, matcha
 ];
 
 /** "#abc", "abc", "#AABBCC" → "#aabbcc"; anything else → null. */
@@ -46,9 +46,6 @@ export function validPalettes(v: unknown): Palette[] {
 }
 
 export const allPalettes = (custom: Palette[]): Palette[] => [...BUILTIN_PALETTES, ...custom];
-/** The set with this id, or null for "original" (and for ids that no longer exist). */
-export const findPalette = (id: string, custom: Palette[]): Palette | null => allPalettes(custom).find((p) => p.id === id) ?? null;
-export const isBuiltin = (id: string) => id === ORIGINAL_ID || BUILTIN_PALETTES.some((p) => p.id === id);
 
 /* ---------- colour maths ---------- */
 export type RGB = [number, number, number];

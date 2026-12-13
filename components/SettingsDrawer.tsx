@@ -1,10 +1,9 @@
 "use client";
 import { useRef } from "react";
 import { useApp } from "@/store/app";
-import { BUILTIN_PALETTES, ORIGINAL_ID, drawerVars } from "@/lib/palettes";
+import { drawerVars } from "@/lib/palettes";
 import { CURSORS } from "@/lib/cursors";
 import type { Settings } from "@/lib/types";
-import { deletePaletteFlow, openPaletteDialog } from "./PaletteDialog";
 import { useDrawerFocus } from "./useDrawerFocus";
 import { useLocale, useT, type Locale } from "@/lib/i18n";
 
@@ -61,33 +60,8 @@ export default function SettingsDrawer() {
             <Seg<Locale> id="segLang" value={locale} options={[["en", "English"], ["zh-TW", "繁體中文"]]} onPick={(v) => set({ lang: v })} />
           </div>
           <details className="subsec" id="lookSec" data-testid="look-section">
-            <summary>{t("lookSection")}</summary>
+            <summary>{t("cursor")}</summary>
             <div className="field">
-              <div className="lbl">{t("theme")} <span>{settings.theme === ORIGINAL_ID ? t("themeOriginalHint") : t("themeSetHint")}</span></div>
-              <div className="themegrid" id="themes">
-                <div className="themecard">
-                  <button className={`themeopt ${settings.theme === ORIGINAL_ID ? "on" : ""}`} data-theme={ORIGINAL_ID} aria-pressed={settings.theme === ORIGINAL_ID} onClick={() => set({ theme: ORIGINAL_ID })}>
-                    <span className="strip"><i style={{ background: "linear-gradient(90deg,#b0406f,#7a4bb0,#2f6f9f,#1f7a6a,#a8632e)" }} /></span><span className="tn">{t("themeOriginal")}</span>
-                  </button>
-                </div>
-                {[...BUILTIN_PALETTES.map((p) => ({ p, custom: false })), ...settings.customPalettes.map((p) => ({ p, custom: true }))].map(({ p, custom }) => (
-                  <div className="themecard" key={p.id}>
-                    <button className={`themeopt ${settings.theme === p.id ? "on" : ""}`} data-theme={p.id} aria-pressed={settings.theme === p.id} title={p.colors.join("  ")} onClick={() => set({ theme: p.id })}>
-                      <span className="strip">{p.colors.map((c, i) => <i key={i} style={{ background: c }} />)}</span><span className="tn">{custom ? p.name : t("paletteName", p.id, p.name)}</span>
-                    </button>
-                    {custom && (
-                      <span className="themeacts">
-                        <button data-theme-edit={p.id} title={t("editSet")} aria-label={t("editNamed", p.name)} onClick={() => openPaletteDialog(p)}>✎</button>
-                        <button data-theme-del={p.id} title={t("deleteSet")} aria-label={t("deleteNamed", p.name)} onClick={() => deletePaletteFlow(p)}>✕</button>
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <button className="dbtn" data-theme-new style={{ marginTop: 8 }} onClick={() => openPaletteDialog()}>{t("newSet")}</button>
-            </div>
-            <div className="field">
-              <div className="lbl">{t("cursor")}</div>
               <div className="curgrid">
                 {CURSORS.map((c) => (
                   <button key={c.id} className={`curopt ${settings.cursor === c.id ? "on" : ""}`} data-cur={c.id} title={t("cursorName", c.id, c.name)} onClick={() => set({ cursor: c.id })}>

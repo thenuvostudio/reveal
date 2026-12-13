@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { bookBg, closeDrawer, currentIds, dialog, expectPage, expectPacked, feedIds, fixture, goTo, libRow, openLibrary, openLook, openSettings, SAMPLE, seed, state, storedSettings, toast, uploadBookBg } from "./helpers";
-import { BUILTIN_PALETTES, MAX_LUMINANCE, luminance, toHex, toRgb, toned } from "../../lib/palettes";
+import { bookBg, closeDrawer, currentIds, dialog, expectPage, expectPacked, feedIds, fixture, goTo, libRow, openLibrary, openLook, openSettings, rowMenu, SAMPLE, seed, state, storedSettings, toast, uploadBookBg } from "./helpers";
+import { BUILTIN_PALETTES, toRgb } from "../../lib/palettes";
 
 type Sample = { highlights: { id: string; bookId: string; chapter: string; date: string; text: string }[] };
 const sample = JSON.parse(readFileSync(SAMPLE, "utf8")) as Sample;
@@ -32,7 +32,7 @@ test.describe("settings drawer", () => {
     await expect(drawer).not.toHaveClass(/open/);
   });
 
-  test("is short: no preview, shortcuts, blur switch or theme help; theme and cursor start collapsed", async ({ page }) => {
+  test("is short: no preview, shortcuts, blur switch or colour theme; the cursor starts collapsed", async ({ page }) => {
     await seed(page);
     await openSettings(page);
     const body = page.locator("#setBody");
@@ -41,17 +41,16 @@ test.describe("settings drawer", () => {
     await expect(body).not.toContainText("Blur quotes");
     await expect(body).not.toContainText("A theme colours");
     const look = page.getByTestId("look-section");
-    await expect(look.locator("summary")).toHaveText("Colour theme & cursor");
+    await expect(look.locator("summary")).toHaveText("Cursor");
     await expect(look).not.toHaveAttribute("open");
-    await expect(page.locator("#themes")).toBeHidden();
     await expect(page.locator(".curgrid")).toBeHidden();
     await look.locator("summary").click();
-    await expect(page.locator("#themes")).toBeVisible();
     await expect(page.locator(".curgrid")).toBeVisible();
+    await expect(page.locator("#themes")).toHaveCount(0); // colour sets live in the folder Colour dialog now
     // closed again each time Settings opens
     await closeDrawer(page);
     await openSettings(page);
-    await expect(page.locator("#themes")).toBeHidden();
+    await expect(page.locator(".curgrid")).toBeHidden();
   });
 
   test("the font size help shows from an info icon on hover or focus", async ({ page }) => {
@@ -345,170 +344,88 @@ test.describe("saving", () => {
     await page.click("#segP [data-v='center']");
     await openLook(page);
     await page.click(".curgrid [data-cur='7']");
-    await expect.poll(() => storedSettings(page)).toEqual({ perScroll: 3, fontSize: 74, position: "center", withinBook: "chapter", cursor: "7", theme: "original", customPalettes: [], lang: "auto" });
+    await expect.poll(() => storedSettings(page)).toEqual({ perScroll: 3, fontSize: 74, position: "center", withinBook: "chapter", cursor: "7", customPalettes: [], lang: "auto" });
   });
 });
 
-test.describe("colour theme", () => {
+test.describe("colour sets", () => {
   type Pal = { id: string; name: string; colors: string[] };
-  const card = (page: Page, id: string) => page.locator(`#themes [data-theme='${id}']`);
-  /** The main colour of every book's and folder's gradient, read from the page's stylesheet. */
-  const mainColours = (page: Page) => page.evaluate(() => {
-    const out: Record<string, string> = {};
-    for (const line of (document.getElementById("bgStyles")!.textContent || "").split("\n")) {
-      const m = line.match(/^\.(bg[bf]-[\w-]+)\{.*linear-gradient\(\d+deg, (#[0-9a-f]{6})/);
-      if (m) out[m[1]] = m[2];
-    }
-    return out;
-  });
-  const usesOriginal = (page: Page) => page.evaluate(() => (document.getElementById("bgStyles")!.textContent || "").includes("hsl("));
   const custom = (page: Page) => state<Pal[]>(page, "s => s.settings.customPalettes");
+  const folderColour = (page: Page, id: string) => state<string | null>(page, `s => s.lib.folders.find(f => f.id === '${id}').color ?? null`);
+  const usesOriginal = (page: Page) => page.evaluate(() => (document.getElementById("bgStyles")!.textContent || "").includes("hsl("));
+  /** Opens a folder's Colour dialog from its ⋯ menu in the Library. */
+  const openColour = async (page: Page, id = "fA") => {
+    if (!(await page.locator("#library").evaluate((el) => el.classList.contains("open")))) await openLibrary(page);
+    await rowMenu(page, "folder", id, /Colour/);
+    await expect(dialog(page).locator("h3")).toHaveText("Folder colour");
+  };
+  const row = (page: Page, id: string) => page.locator(`.overlay .fcset[data-set='${id}']`);
+  const rowColours = (page: Page, id: string) => row(page, id).locator("[data-fc]").evaluateAll((els) => els.map((e) => e.getAttribute("data-fc")));
+  /** Makes a set through “＋ New colour set” in the folder dialog; ends back in the folder dialog. */
   const newSet = async (page: Page, name: string, colors: string[]) => {
-    await page.click("[data-theme-new]");
+    await page.locator(".overlay [data-set-new]").click();
+    await expect(dialog(page).locator("h3")).toHaveText("New colour set");
     await page.fill("#palName", name);
     for (let i = 0; i < colors.length; i++) {
       if (i >= 2) await dialog(page).locator("[data-padd]").click();
       await page.fill(`[data-ph='${i}']`, colors[i]);
     }
     await dialog(page).locator("[data-ok]").click();
-    await expect(page.locator(".overlay")).toHaveCount(0);
+    await expect(dialog(page).locator("h3")).toHaveText("Folder colour");
   };
 
-  test("lists Original and the seven natural sets; Original is the default", async ({ page }) => {
+  test("Settings no longer has a colour theme; its section is just the cursor", async ({ page }) => {
     await seed(page);
     await openSettings(page);
     await openLook(page);
-    await expect(page.locator("#themes .themeopt .tn")).toHaveText(["Original", ...BUILTIN_PALETTES.map((p) => p.name)]);
-    await expect(card(page, "original")).toHaveClass(/on/);
-    await expect(page.locator("#themes .themeopt.on")).toHaveCount(1);
-    expect(await setting(page, "theme")).toBe("original");
-    expect(await usesOriginal(page)).toBe(true);
-    // each card shows its set's colours
+    await expect(page.getByTestId("look-section").locator("summary")).toHaveText("Cursor");
+    await expect(page.locator("#themes, [data-theme], [data-theme-new]")).toHaveCount(0);
+    expect(await state<Record<string, unknown>>(page, "s => s.settings")).not.toHaveProperty("theme");
+    expect(await usesOriginal(page)).toBe(true); // every book keeps its own random gradient
+  });
+
+  test("the folder Colour dialog shows one row per set: its name and its five colours", async ({ page }) => {
+    await seed(page);
+    await openColour(page);
+    await expect(page.locator(".overlay .fcset .fcn")).toHaveText(BUILTIN_PALETTES.map((p) => p.name));
     for (const p of BUILTIN_PALETTES) {
-      const shown = await card(page, p.id).locator(".strip i").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+      expect(await rowColours(page, p.id)).toEqual(p.colors.map((c) => c.toLowerCase()));
+      const shown = await row(page, p.id).locator("[data-fc]").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
       expect(shown).toEqual(p.colors.map((c) => `rgb(${toRgb(c).join(", ")})`));
     }
-    await expect(page.locator("#themes [data-theme-edit], #themes [data-theme-del]")).toHaveCount(0); // built-in sets can't be changed
+    await expect(page.locator(".overlay [data-set-edit], .overlay [data-set-del]")).toHaveCount(0); // built-in sets can't be changed
+    // the colour picker and the code box are still there
+    await expect(dialog(page).locator("[data-fc-pick]")).toBeVisible();
+    await expect(dialog(page).locator("[data-fc-hex]")).toBeVisible();
   });
 
-  for (const p of BUILTIN_PALETTES) {
-    test(`“${p.name}” colours every book and folder with that set`, async ({ page }) => {
-      await seed(page);
-      await goTo(page, "book", "bA");
-      await openSettings(page);
-    await openLook(page);
-      const before = await bgImage(page, ".page.bgb-bA");
-      await card(page, p.id).click();
-      await expect(card(page, p.id)).toHaveClass(/on/);
-      await expect(card(page, p.id)).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator("#themes .themeopt.on")).toHaveCount(1);
-      expect(await setting(page, "theme")).toBe(p.id);
-      const tones = p.colors.map((c) => toHex(toned(c)));
-      const mains = await mainColours(page);
-      expect(Object.keys(mains).sort()).toEqual(["bgb-bA", "bgb-bB", "bgb-bC", "bgf-fA", "bgf-fB"]);
-      for (const [k, c] of Object.entries(mains)) {
-        expect(tones, `${k} uses a colour of the set`).toContain(c);
-        expect(luminance(toRgb(c)), `${k} is dark enough for white text`).toBeLessThanOrEqual(MAX_LUMINANCE + 1e-9);
-      }
-      expect(await usesOriginal(page)).toBe(false);
-      // the page and the book's swatch in the Library both show it
-      await expect.poll(() => bgImage(page, ".page.bgb-bA")).not.toBe(before);
-      const now = await bgImage(page, ".page.bgb-bA");
-      expect(now).toContain(`rgb(${toRgb(mains["bgb-bA"]).join(", ")})`);
-      await closeDrawer(page);
-      await openLibrary(page);
-      expect(await bgImage(page, "#library .lrow[data-id='bA'] [data-bgsw]")).toBe(now);
-    });
-  }
-
-  test("in All, the one background every page shares follows the colour theme", async ({ page }) => {
+  test("a colour from a set fills the picker and code box, and saving colours only that folder", async ({ page }) => {
     await seed(page);
-    await page.click("#allBtn");
-    const backgrounds = () => page.locator(".page[data-pi]").evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).backgroundImage))]);
-    const original = await backgrounds();
-    expect(original).toHaveLength(1);
-    await openSettings(page);
-    await openLook(page);
-    const p = BUILTIN_PALETTES.find((x) => x.id === "plants")!;
-    await card(page, p.id).click();
-    await expect.poll(async () => (await backgrounds())[0]).not.toBe(original[0]);
-    const themed = await backgrounds();
-    expect(themed).toHaveLength(1); // still the same on every page
-    const tones = p.colors.map((c) => toRgb(toHex(toned(c))).join(", "));
-    expect(tones.some((t) => themed[0].includes(`rgb(${t})`)), "uses a colour of the set").toBe(true);
-    await card(page, "original").click();
-    await expect.poll(() => backgrounds()).toEqual(original);
+    const books = await page.locator("#bgStyles").textContent();
+    await openColour(page, "fA");
+    const pick = row(page, "water").locator("[data-fc='#6f95a8']");
+    await pick.click();
+    await expect(pick).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".overlay [data-fc][aria-pressed='true']")).toHaveCount(1);
+    await expect(dialog(page).locator("[data-fc-hex]")).toHaveValue("#6f95a8");
+    await expect(dialog(page).locator("[data-fc-pick]")).toHaveValue("#6f95a8");
+    await dialog(page).locator("[data-ok]").click();
+    await expect(page.locator(".overlay")).toHaveCount(0);
+    expect(await folderColour(page, "fA")).toBe("#6f95a8");
+    expect(await folderColour(page, "fB")).toBeNull();
+    // books keep their own gradients
+    const after = (await page.locator("#bgStyles").textContent())!;
+    expect(after.split("\n").filter((l) => l.startsWith(".bgb-"))).toEqual(books!.split("\n").filter((l) => l.startsWith(".bgb-")));
   });
 
-  test("going back to Original brings the random gradients back unchanged", async ({ page }) => {
+  test("add your own set from the dialog: it shows up as a row at once, ready to pick from", async ({ page }) => {
     await seed(page);
-    await goTo(page, "book", "bC");
-    await openSettings(page);
-    await openLook(page);
-    const before = await bgImage(page, ".page.bgb-bC");
-    await card(page, "plants").click();
-    await expect.poll(() => bgImage(page, ".page.bgb-bC")).not.toBe(before);
-    await card(page, "original").click();
-    await expect.poll(() => bgImage(page, ".page.bgb-bC")).toBe(before);
-    expect(await setting(page, "theme")).toBe("original");
-  });
-
-  test("“New colour” moves the book to another colour of the set", async ({ page }) => {
-    await seed(page);
-    await goTo(page, "book", "bC");
-    await openSettings(page);
-    await openLook(page);
-    await card(page, "earth").click();
-    const tones = BUILTIN_PALETTES.find((p) => p.id === "earth")!.colors.map((c) => toHex(toned(c)));
-    let last = (await mainColours(page))["bgb-bC"];
-    await closeDrawer(page);
-    for (let i = 0; i < 5; i++) {
-      await bookBg(page, "bC", /New colour/);
-      await expect.poll(async () => (await mainColours(page))["bgb-bC"]).not.toBe(last);
-      last = (await mainColours(page))["bgb-bC"];
-      expect(tones).toContain(last);
-    }
-  });
-
-  test("an uploaded image still wins over the theme", async ({ page }) => {
-    await seed(page);
-    await goTo(page, "book", "bC");
-    await openSettings(page);
-    await openLook(page);
-    await card(page, "stone").click();
-    await closeDrawer(page);
-    await uploadBookBg(page, "bC", fixture("bg.jpg"));
-    await expect(toast(page)).toHaveText("Background image set");
-    expect(await bgImage(page, ".page.bgb-bC")).toContain("data:image/jpeg");
-    expect(Object.keys(await mainColours(page))).not.toContain("bgb-bC");
-    await bookBg(page, "bC", /Remove image/);
-    await expect.poll(async () => Object.keys(await mainColours(page))).toContain("bgb-bC"); // back to the theme
-  });
-
-  test("a new book gets a colour of the active set", async ({ page }) => {
-    await seed(page);
-    await openSettings(page);
-    await openLook(page);
-    await card(page, "wood").click();
-    await closeDrawer(page);
-    await page.setInputFiles("#csvInput", [{ name: "new.csv", mimeType: "text/csv", buffer: readFileSync(fixture("bead-notes.csv")) }]);
-    await page.fill("input[data-i='0']", "A brand new book");
-    await page.click(".modal [data-ok]");
-    await page.getByTestId("hop").click();
-    const id = await state<string>(page, "s => s.lib.books.find(b => b.title === 'A brand new book').id");
-    const tones = BUILTIN_PALETTES.find((p) => p.id === "wood")!.colors.map((c) => toHex(toned(c)));
-    expect(tones).toContain((await mainColours(page))["bgb-" + id]);
-  });
-
-  test("add your own set: it is saved, selected and used at once", async ({ page }) => {
-    await seed(page);
-    await openSettings(page);
-    await openLook(page);
-    await page.click("[data-theme-new]");
-    await expect(dialog(page).locator("h3")).toHaveText("New colour set");
+    await openColour(page);
+    await page.locator(".overlay [data-set-new]").click();
     await expect(page.locator("#palName")).toBeFocused();
     await expect(page.locator("#palRows .palrow")).toHaveCount(2);
-    await dialog(page).locator("[data-x]").click(); // Cancel adds nothing
+    await dialog(page).locator("[data-x]").click(); // Cancel adds nothing, and the folder dialog is still open
+    await expect(dialog(page).locator("h3")).toHaveText("Folder colour");
     expect(await custom(page)).toEqual([]);
 
     await newSet(page, "  Autumn ", ["#7a3b1e", "C28A2B", "#345"]);
@@ -517,21 +434,20 @@ test.describe("colour theme", () => {
     expect(sets).toHaveLength(1);
     expect(sets[0]).toMatchObject({ name: "Autumn", colors: ["#7a3b1e", "#c28a2b", "#334455"] });
     const id = sets[0].id;
-    await expect(card(page, id)).toHaveClass(/on/);
-    await expect(card(page, id).locator(".tn")).toHaveText("Autumn");
-    await expect(card(page, id).locator(".strip i")).toHaveCount(3);
-    expect(await setting(page, "theme")).toBe(id);
-    const tones = sets[0].colors.map((c) => toHex(toned(c)));
-    for (const c of Object.values(await mainColours(page))) expect(tones).toContain(c);
-    await expect(page.locator(`[data-theme-edit='${id}']`)).toBeVisible();
-    await expect(page.locator(`[data-theme-del='${id}']`)).toBeVisible();
+    await expect(page.locator(".overlay .fcset .fcn").last()).toHaveText("Autumn"); // after the built-in sets
+    expect(await rowColours(page, id)).toEqual(["#7a3b1e", "#c28a2b", "#334455"]);
+    await expect(row(page, id).locator(`[data-set-edit='${id}']`)).toBeVisible();
+    await expect(row(page, id).locator(`[data-set-del='${id}']`)).toBeVisible();
+    expect(await usesOriginal(page)).toBe(true); // a new set changes no colours by itself
+    await row(page, id).locator("[data-fc='#c28a2b']").click();
+    await dialog(page).locator("[data-ok]").click();
+    expect(await folderColour(page, "fA")).toBe("#c28a2b");
   });
 
   test("the set editor: colour picker, add and remove rows, 2 to 6 colours", async ({ page }) => {
     await seed(page);
-    await openSettings(page);
-    await openLook(page);
-    await page.click("[data-theme-new]");
+    await openColour(page);
+    await page.locator(".overlay [data-set-new]").click();
     const rows = page.locator("#palRows .palrow"), add = dialog(page).locator("[data-padd]");
     await expect(dialog(page).locator("[data-prm]")).toHaveCount(2);
     await expect(dialog(page).locator("[data-prm='0']")).toBeDisabled(); // never fewer than two
@@ -555,9 +471,8 @@ test.describe("colour theme", () => {
 
   test("the set editor refuses an empty name, a taken name and a bad colour", async ({ page }) => {
     await seed(page);
-    await openSettings(page);
-    await openLook(page);
-    await page.click("[data-theme-new]");
+    await openColour(page);
+    await page.locator(".overlay [data-set-new]").click();
     await dialog(page).locator("[data-ok]").click();
     await expect(toast(page)).toHaveText("Give the colour set a name.");
     await page.fill("#palName", "earth");
@@ -567,21 +482,20 @@ test.describe("colour theme", () => {
     await page.fill("[data-ph='1']", "#12zz");
     await page.keyboard.press("Enter"); // Enter saves, like the button
     await expect(toast(page)).toHaveText("“#12zz” is not a colour. Use a hex code like #A65F45.");
-    await expect(page.locator(".overlay")).toHaveCount(1);
+    await expect(page.locator(".overlay")).toHaveCount(2); // the set editor, over the folder dialog
     expect(await custom(page)).toEqual([]);
     await page.fill("[data-ph='1']", "#1234aa");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".overlay")).toHaveCount(0);
+    await expect(page.locator(".overlay")).toHaveCount(1);
     expect((await custom(page)).map((p) => p.name)).toEqual(["Mine"]);
   });
 
   test("edit a set of your own", async ({ page }) => {
     await seed(page);
-    await openSettings(page);
-    await openLook(page);
+    await openColour(page);
     await newSet(page, "Autumn", ["#7a3b1e", "#c28a2b"]);
     const id = (await custom(page))[0].id;
-    await page.click(`[data-theme-edit='${id}']`);
+    await page.click(`[data-set-edit='${id}']`);
     await expect(dialog(page).locator("h3")).toHaveText("Edit colour set");
     await expect(page.locator("#palName")).toHaveValue("Autumn");
     await expect(page.locator("[data-ph='0']")).toHaveValue("#7a3b1e");
@@ -590,80 +504,61 @@ test.describe("colour theme", () => {
     await dialog(page).locator("[data-ok]").click();
     await expect(toast(page)).toHaveText("Colour set “Late autumn” saved");
     expect(await custom(page)).toEqual([{ id, name: "Late autumn", colors: ["#203040", "#c28a2b"] }]);
-    await expect(card(page, id).locator(".tn")).toHaveText("Late autumn");
-    // it is the active theme, so the pages follow the edit
-    const tones = ["#203040", "#c28a2b"].map((c) => toHex(toned(c)));
-    await expect.poll(async () => Object.values(await mainColours(page)).every((c) => tones.includes(c))).toBe(true);
+    await expect(row(page, id).locator(".fcn")).toHaveText("Late autumn");
+    expect(await rowColours(page, id)).toEqual(["#203040", "#c28a2b"]);
     // keeping its own name is not "a taken name"
-    await page.click(`[data-theme-edit='${id}']`);
+    await page.click(`[data-set-edit='${id}']`);
     await dialog(page).locator("[data-ok]").click();
-    await expect(page.locator(".overlay")).toHaveCount(0);
+    await expect(page.locator(".overlay")).toHaveCount(1);
   });
 
-  test("delete a set of your own: cancel keeps it, confirm removes it and falls back to Original", async ({ page }) => {
+  test("delete a set of your own: cancel keeps it; a folder using one of its colours keeps that colour", async ({ page }) => {
     await seed(page);
-    await openSettings(page);
-    await openLook(page);
-    await newSet(page, "Autumn", ["#7a3b1e", "#c28a2b"]);
-    await newSet(page, "Night", ["#101820", "#2a3440"]);
-    const [autumn, night] = (await custom(page)).map((p) => p.id);
-    expect(await setting(page, "theme")).toBe(night);
-
-    await page.click(`[data-theme-del='${autumn}']`); // not the active one
-    await expect(dialog(page).locator("h3")).toHaveText("Delete this colour set?");
-    await dialog(page).getByRole("button", { name: "Cancel" }).click();
-    expect(await custom(page)).toHaveLength(2);
-    await page.click(`[data-theme-del='${autumn}']`);
-    await dialog(page).locator("[data-ok]").click();
-    await expect(toast(page)).toHaveText("Colour set deleted");
-    await expect(card(page, autumn)).toHaveCount(0);
-    expect((await custom(page)).map((p) => p.id)).toEqual([night]);
-    expect(await setting(page, "theme")).toBe(night); // the active theme is untouched
-
-    await page.click(`[data-theme-del='${night}']`); // the active one
-    await dialog(page).locator("[data-ok]").click();
-    await expect(card(page, night)).toHaveCount(0);
-    expect(await custom(page)).toEqual([]);
-    expect(await setting(page, "theme")).toBe("original");
-    await expect(card(page, "original")).toHaveClass(/on/);
-    expect(await usesOriginal(page)).toBe(true);
-  });
-
-  test("the theme and your own sets survive a reload", async ({ page }) => {
-    await seed(page);
-    await openSettings(page);
-    await openLook(page);
+    await openColour(page, "fB");
     await newSet(page, "Autumn", ["#7a3b1e", "#c28a2b"]);
     const id = (await custom(page))[0].id;
-    await card(page, "water").click();
-    await expect.poll(async () => (await storedSettings(page))?.theme).toBe("water");
-    await expect.poll(async () => ((await storedSettings(page))?.customPalettes as Pal[]).length).toBe(1);
-    const mains = await mainColours(page);
-    await page.reload();
-    await expect(page.locator(".page[data-pi]")).toHaveCount(63);
-    expect(await setting(page, "theme")).toBe("water");
-    expect(await custom(page)).toEqual([{ id, name: "Autumn", colors: ["#7a3b1e", "#c28a2b"] }]);
-    expect(await mainColours(page)).toEqual(mains); // every book kept its colour
-    await openSettings(page);
-    await openLook(page);
-    await expect(card(page, "water")).toHaveClass(/on/);
-    await expect(card(page, id).locator(".tn")).toHaveText("Autumn");
+    await row(page, id).locator("[data-fc='#7a3b1e']").click();
+    await dialog(page).locator("[data-ok]").click();
+    expect(await folderColour(page, "fB")).toBe("#7a3b1e");
+
+    await openColour(page, "fA");
+    await page.click(`[data-set-del='${id}']`);
+    await expect(dialog(page).locator("h3")).toHaveText("Delete this colour set?");
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+    expect(await custom(page)).toHaveLength(1);
+    await page.click(`[data-set-del='${id}']`);
+    await dialog(page).locator("[data-ok]").click();
+    await expect(toast(page)).toHaveText("Colour set deleted");
+    await expect(row(page, id)).toHaveCount(0);
+    expect(await custom(page)).toEqual([]);
+    expect(await folderColour(page, "fB")).toBe("#7a3b1e");
   });
 
-  test("a stored theme that no longer exists falls back to Original, and broken sets are dropped", async ({ page }) => {
+  test("your own sets survive a reload; an old stored theme is dropped, and so are broken sets", async ({ page }) => {
     await seed(page);
+    await openColour(page);
+    await newSet(page, "Autumn", ["#7a3b1e", "#c28a2b"]);
+    const id = (await custom(page))[0].id;
+    await expect.poll(async () => ((await storedSettings(page))?.customPalettes as Pal[]).length).toBe(1);
+    await page.reload();
+    await expect(page.locator(".page[data-pi]")).toHaveCount(63);
+    expect(await custom(page)).toEqual([{ id, name: "Autumn", colors: ["#7a3b1e", "#c28a2b"] }]);
+    await openColour(page);
+    await expect(row(page, id).locator(".fcn")).toHaveText("Autumn");
+
     await page.evaluate(() => new Promise<void>((resolve, reject) => {
       const r = indexedDB.open("readmoo-highlights", 1);
       r.onerror = () => reject(r.error);
       r.onsuccess = () => {
         const t = r.result.transaction("kv", "readwrite");
-        t.objectStore("kv").put({ theme: "deleted-long-ago", customPalettes: [{ id: "c1", name: "Good", colors: ["#111111", "#222222"] }, { id: "c2", name: "One colour", colors: ["#111111"] }, "junk"] }, "settings");
+        t.objectStore("kv").put({ theme: "water", customPalettes: [{ id: "c1", name: "Good", colors: ["#111111", "#222222"] }, { id: "c2", name: "One colour", colors: ["#111111"] }, "junk"] }, "settings");
         t.oncomplete = () => { r.result.close(); resolve(); };
       };
     }));
     await page.reload();
     await expect(page.locator("#top")).toBeVisible();
-    await expect.poll(() => setting(page, "theme")).toBe("original");
-    expect(await custom(page)).toEqual([{ id: "c1", name: "Good", colors: ["#111111", "#222222"] }]);
+    await expect.poll(() => custom(page)).toEqual([{ id: "c1", name: "Good", colors: ["#111111", "#222222"] }]);
+    expect(await state<Record<string, unknown>>(page, "s => s.settings")).not.toHaveProperty("theme");
+    expect(await usesOriginal(page)).toBe(true);
   });
 });

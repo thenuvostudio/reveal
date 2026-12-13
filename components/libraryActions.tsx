@@ -7,7 +7,6 @@ import { choiceBox, confirmBox, promptName } from "./dialogs";
 import { toast } from "./toast";
 import { t } from "@/lib/i18n";
 import { rerollSeed } from "@/lib/colors";
-import { findPalette } from "@/lib/palettes";
 import { bus } from "./bus";
 
 const st = () => useApp.getState();
@@ -48,10 +47,10 @@ export function renameBookFlow(id: string) {
   });
 }
 /* ---------- a book's background ---------- */
-/** A new automatic colour for the book (from the colour theme, if one is on). */
+/** Another automatic gradient for the book. */
 export function rerollBookBg(id: string) {
   const s = st(), b = L.bookById(s.lib, id); if (!b) return;
-  b.bgSeed = rerollSeed("b", b, findPalette(s.settings.theme, s.settings.customPalettes));
+  b.bgSeed = rerollSeed();
   s.commit();
 }
 /** Pick a picture for the book (App resizes it and stores it). */

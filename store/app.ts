@@ -5,10 +5,10 @@ import { emptyLib, folderById, serialize, validateLib, mergeLib } from "@/lib/li
 import { kvDel, kvGet, kvSet } from "@/lib/storage";
 import { modeValid, newSeed } from "@/lib/feed";
 import { CURSORS } from "@/lib/cursors";
-import { ORIGINAL_ID, findPalette, validPalettes } from "@/lib/palettes";
+import { validPalettes } from "@/lib/palettes";
 import { LANG_SETTINGS, applyLang, t } from "@/lib/i18n";
 
-export const DEFAULT_SETTINGS: Settings = { perScroll: 1, fontSize: 72, position: "random", cursor: "1", withinBook: "chapter", theme: ORIGINAL_ID, customPalettes: [], lang: "auto" };
+export const DEFAULT_SETTINGS: Settings = { perScroll: 1, fontSize: 72, position: "random", cursor: "1", withinBook: "chapter", customPalettes: [], lang: "auto" };
 /** Phones (the same 760 px breakpoint as the CSS) start with smaller quote text, two quotes per scroll. */
 export const MOBILE_FONT_SIZE = 32;
 export const MOBILE_PER_SCROLL = 2;
@@ -146,7 +146,7 @@ export const useApp = create<AppState>()((set, get) => {
         settings.withinBook = "chapter"; // the order option is hidden for now: always reading order
         if (!CURSORS.some((c) => c.id === settings.cursor) && settings.cursor !== "system") settings.cursor = DEFAULT_SETTINGS.cursor;
         settings.customPalettes = validPalettes(settings.customPalettes);
-        if (typeof settings.theme !== "string" || !findPalette(settings.theme, settings.customPalettes)) settings.theme = ORIGINAL_ID;
+        delete (settings as Partial<Settings> & { theme?: unknown }).theme; // the app-wide colour theme is gone: sets are now for picking folder colours
         if (!LANG_SETTINGS.includes(settings.lang)) settings.lang = "auto";
         applyLang(settings.lang);
         const stored = await kvGet("library");

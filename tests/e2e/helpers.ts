@@ -161,11 +161,11 @@ export async function openSettings(page: Page) {
   await page.click("#setBtn");
   await expect(page.locator("#settings")).toHaveClass(/open/);
 }
-/** Opens the Settings "Colour theme & cursor" section, which starts collapsed. */
+/** Opens the Settings "Cursor" section, which starts collapsed. */
 export async function openLook(page: Page) {
   const sec = page.getByTestId("look-section");
   if (!(await sec.evaluate((d) => (d as HTMLDetailsElement).open))) await sec.locator("summary").click();
-  await expect(sec.locator("#themes")).toBeVisible();
+  await expect(sec.locator(".curgrid")).toBeVisible();
 }
 export async function closeDrawer(page: Page) {
   await page.locator(".drawer.open [data-close]").click();

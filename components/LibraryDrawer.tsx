@@ -7,7 +7,6 @@ import { bus } from "./bus";
 import { toast } from "./toast";
 import * as A from "./libraryActions";
 import { drawerVars } from "@/lib/palettes";
-import { READMOO_CUT_AT, TRUNC_TAG } from "@/lib/text";
 import { useDrawerFocus } from "./useDrawerFocus";
 import { openFolderColorDialog } from "./FolderColorDialog";
 import { localeTag, useT } from "@/lib/i18n";
@@ -203,9 +202,7 @@ export default function LibraryDrawer() {
             <div key={tag} className={`lrow tag ${active("tag", tag)}`} data-kind="tag" data-id={tag} onClick={() => go("tag", tag)}>
               <span className="caret-sp" /><span className="t"># {tag}</span><span className="c">{c}</span><More items={tagMenu(tag)} />
             </div>
-          )).flatMap((row, i) => tags[i][0] === TRUNC_TAG
-            ? [row, <div key="trunc-help" className="taghelp" data-testid="trunc-help">{t("truncTagHelp", READMOO_CUT_AT)}</div>]
-            : [row]) : <div className="lempty">{t("noTags")}</div>}
+          )) : <div className="lempty">{t("noTags")}</div>}
           <div id="fileSec">
             {fhint && <div className="fhint">{fhint}</div>}
             <div className="fbtns">

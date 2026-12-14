@@ -417,8 +417,6 @@ body.dragging::after{content:attr(data-drop);position:fixed;inset:12px;border:3p
 .hop.done .spark{animation:sparkPop .7s ease-out forwards}
 .hop .msg{font-family:var(--serif);font-size:24px;font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,.35);text-align:center;min-height:34px}
 .hop .sub{font-size:14px;opacity:.85;min-height:20px;text-align:center}
-.hop .cutnote{max-width:min(440px,86vw);margin-top:6px;padding:10px 14px;border-radius:12px;background:rgba(10,8,7,.45);font-size:14px;line-height:1.55;text-align:center}
-.taghelp{font-size:12px;line-height:1.5;color:var(--ink-3);padding:2px 12px 10px 38px}
 .hop.done .cham{animation:hopBig .8s cubic-bezier(.3,.0,.3,1) 1 forwards}
 .hop.done .shadow{animation:hopShadowBig .8s cubic-bezier(.3,.0,.3,1) 1 forwards}
 @keyframes hopJump{0%{transform:translateY(0) scale(1.12,.86)}12%{transform:translateY(0) scale(.94,1.08)}50%{transform:translateY(-92px) scale(1,1) rotate(-5deg)}86%{transform:translateY(-4px) scale(.97,1.04)}100%{transform:translateY(0) scale(1.12,.86)}}

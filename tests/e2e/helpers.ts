@@ -54,6 +54,8 @@ export async function importBoth(page: Page) {
   await page.fill("input[data-i='1']", "串珠手記");
   await page.click(".modal [data-ok]");
   await dismissHop(page);
+  await page.getByTestId("trunc-popup").locator("[data-ok]").click(); // both CSVs have highlights Readmoo cut short
+  await expect(page.getByTestId("trunc-popup")).toHaveCount(0);
 }
 
 /** Records every message the import animation shows (so slow machines can't miss it). Call before importing. */

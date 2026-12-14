@@ -112,9 +112,6 @@ export const en = {
   hopImporting: "Importing your highlights…",
   hopSkipped: (n: number) => `${n} already in your library ${s(n, "was", "were")} skipped`,
   hopHappy: "Happy reading!",
-  hopCut: (n: number, tag: string) => (
-    <>{n} {s(n, "highlight was", "highlights were")} cut short by Readmoo&apos;s export and tagged <b>#{tag}</b>.<br />Open {s(n, "it", "them")} in Readmoo to copy the full text.</>
-  ),
 
   /* feed */
   highlights: "Highlights",
@@ -229,6 +226,9 @@ export const en = {
   addFolder: "＋ Folder",
   addImport: "＋ Import",
   noBooks: "No books yet. Import a Readmoo CSV to start.",
+  truncPopupTitle: "Some highlights were cut short",
+  truncPopupCount: (n: number, tag: string) => `${n} ${s(n, "highlight", "highlights")} in this import ${s(n, "was", "were")} cut short and tagged #${tag}.`,
+  truncShowThem: "Show them",
   truncTagHelp: (n: number) => `These highlights were cut short by Readmoo's CSV export, which keeps only the first ${n} characters. Open each one in Readmoo, copy the full highlight, and paste it in with ✏️ Edit. Remove the tag once it's fixed.`,
   noTags: "Click a quote, then “# Tag” to add tags.",
   back: "‹ Back",

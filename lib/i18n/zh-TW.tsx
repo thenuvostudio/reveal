@@ -109,9 +109,6 @@ export const zhTW: Messages = {
   hopImporting: "正在匯入你的劃線…",
   hopSkipped: (n) => `${n} 則已在書庫中，已略過`,
   hopHappy: "閱讀愉快！",
-  hopCut: (n, tag) => (
-    <>有 {n} 則劃線被 Readmoo 的匯出截斷，已加上 <b>#{tag}</b> 標籤。<br />請到 Readmoo 開啟並複製完整內容。</>
-  ),
 
   /* feed */
   highlights: "劃線",
@@ -226,6 +223,9 @@ export const zhTW: Messages = {
   addFolder: "＋ 資料夾",
   addImport: "＋ 匯入",
   noBooks: "還沒有書。匯入 Readmoo CSV 開始吧。",
+  truncPopupTitle: "有些劃線被截斷了",
+  truncPopupCount: (n, tag) => `這次匯入有 ${n} 則劃線被截斷，已加上 #${tag} 標籤。`,
+  truncShowThem: "顯示這些劃線",
   truncTagHelp: (n) => `這些劃線被 Readmoo 的 CSV 匯出截斷了，只保留前 ${n} 個字。請在 Readmoo 逐一開啟、複製完整劃線，再用 ✏️ 編輯 貼上。修正後就可以移除這個標籤。`,
   noTags: "點一下劃線，再按「# 標籤」即可加上標籤。",
   back: "‹ 返回",

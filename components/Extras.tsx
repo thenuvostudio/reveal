@@ -1,11 +1,11 @@
 "use client";
-import { TRUNC_TAG } from "@/lib/text";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp, fsSupported } from "@/store/app";
 import { CURSORS } from "@/lib/cursors";
 import { bus } from "./bus";
 import { openLibraryFileFlow } from "./libraryActions";
 import { useT } from "@/lib/i18n";
+import { openTruncatedDialog } from "./TruncatedDialog";
 
 /** First-run screen. */
 export function Welcome() {
@@ -29,21 +29,28 @@ export function Hop() {
   const celebrate = useApp((s) => s.celebrate);
   const t = useT();
   const [phase, setPhase] = useState<"off" | "hop" | "done" | "out">("off");
+  const cutLeft = useRef(0); // highlights cut short in this import, explained in a window once the chameleon has gone
+  const finish = () => {
+    setPhase("off");
+    const n = cutLeft.current;
+    cutLeft.current = 0;
+    if (n > 0) openTruncatedDialog(n);
+  };
   useEffect(() => {
     if (!celebrate) return;
+    cutLeft.current = celebrate.cut;
     setPhase("hop");
     const t1 = setTimeout(() => setPhase("done"), 1250);
-    const stay = celebrate.cut ? 3200 : 0; // longer when there's a note about cut highlights to read
-    const t2 = setTimeout(() => setPhase("out"), 2900 + stay);
-    const t3 = setTimeout(() => setPhase("off"), 3260 + stay);
+    const t2 = setTimeout(() => setPhase("out"), 2900);
+    const t3 = setTimeout(finish, 3260);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [celebrate]);
   if (phase === "off" || !celebrate) return null;
-  const { added, dup, cut } = celebrate;
+  const { added, dup } = celebrate;
   const sparks = [[12, 30, 0], [82, 22, 0.08], [6, 62, 0.16], [90, 58, 0.05], [30, 6, 0.12], [68, 8, 0.2]];
   const done = phase === "done" || phase === "out";
   return (
-    <div className={`hop ${done ? "done" : ""} ${phase === "out" ? "out" : ""}`} role="status" data-testid="hop" onClick={() => { setPhase("out"); setTimeout(() => setPhase("off"), 360); }}>
+    <div className={`hop ${done ? "done" : ""} ${phase === "out" ? "out" : ""}`} role="status" data-testid="hop" onClick={() => { setPhase("out"); setTimeout(finish, 360); }}>
       <div className="stage">
         <div className="shadow" />
         <img className="cham" src="./chameleon-solo.svg" alt="" />
@@ -51,11 +58,6 @@ export function Hop() {
       </div>
       <div className="msg" data-testid="hop-msg">{done ? (added ? t("hopAdded", added) : t("hopUpToDate")) : t("hopImporting")}</div>
       <div className="sub">{done ? (dup ? t("hopSkipped", dup) : added ? t("hopHappy") : "") : ""}</div>
-      {done && cut > 0 && (
-        <div className="cutnote" data-testid="hop-cut">
-          {t("hopCut", cut, TRUNC_TAG)}
-        </div>
-      )}
     </div>
   );
 }

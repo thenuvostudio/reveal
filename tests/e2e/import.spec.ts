@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { CSV_A, CSV_B, dismissHop, fixture, hopMessages, importBoth, open, pageCount, recordHop, seed, state } from "./helpers";
+import { CSV_A, CSV_B, dismissHop, fixture, hopMessages, importBoth, open, pageCount, recordHop, SAMPLE, seed, state } from "./helpers";
 import { readFileSync } from "node:fs";
 
 test.describe("welcome screen", () => {
@@ -44,36 +44,68 @@ test.describe("import dialog", () => {
     await expect(page.getByTestId("progress")).toHaveText("串珠手記");
     expect(await pageCount(page)).toBe(25);
   });
-  test("highlights Readmoo cut short are tagged #truncated, with a note on import and in the Library", async ({ page }) => {
+  test("highlights Readmoo cut short are tagged #truncated, and a window explains it after the chameleon", async ({ page }) => {
     await open(page);
     await page.setInputFiles("#csvInput", [CSV_A, CSV_B]); // 1 + 4 highlights Readmoo cut at 150 characters
     await page.fill("input[data-i='0']", "峰頂小屋");
     await page.fill("input[data-i='1']", "串珠手記");
     await page.click(".modal [data-ok]");
-    await expect(page.getByTestId("hop-cut")).toHaveText(/5 highlights were cut short by Readmoo's export and tagged #truncated\.\s*Open them in Readmoo to copy the full text\./, { timeout: 5000 });
+    const popup = page.getByTestId("trunc-popup");
+    // the chameleon says nothing about it, and the window waits until it has gone
+    await expect(page.getByTestId("hop-msg")).toHaveText("+60 new highlights 🎉", { timeout: 5000 });
+    await expect(page.getByTestId("hop")).not.toContainText("cut short");
+    await expect(popup).toHaveCount(0);
+    await expect(page.getByTestId("hop")).toBeHidden({ timeout: 5000 });
+    await expect(popup).toBeVisible();
+    await expect(popup.locator("h3")).toHaveText("Some highlights were cut short");
+    await expect(page.getByTestId("trunc-count")).toHaveText("5 highlights in this import were cut short and tagged #truncated.");
+    await expect(popup).toContainText("cut short by Readmoo's CSV export, which keeps only the first 150 characters");
     expect(await state<string[]>(page, "s => s.lib.highlights.filter(h => h.tags.includes('truncated')).map(h => [...h.text].length + ':' + h.text.slice(-3))"))
       .toEqual(Array(5).fill("153:..."));
     expect(await state<number>(page, "s => s.lib.highlights.filter(h => h.tags.length).length")).toBe(5); // nothing else tagged
-    await expect(page.getByTestId("hop")).toBeHidden({ timeout: 9000 });
-    // the label shows on exactly those quotes
-    await page.click("#allBtn");
-    await expect(page.locator(".slot[data-id] .trunc")).toHaveCount(5);
+    // "Show them" opens the #truncated tag
+    await popup.locator("[data-show]").click();
+    await expect(popup).toHaveCount(0);
+    expect(await state<unknown>(page, "s => [s.mode.type, s.mode.id]")).toEqual(["tag", "truncated"]);
+    await expect(page.locator(".slot[data-id]")).toHaveCount(5);
     await expect(page.locator(".slot[data-id] .trunc").first()).toHaveAttribute("title", /first 150 characters/);
-    // and the Library explains the tag
+    // the Library lists the tag without the old help text under it
     await page.click("#brandBtn");
     await expect(page.locator("#library .lrow.tag[data-id='truncated'] .c")).toHaveText("5");
-    await expect(page.getByTestId("trunc-help")).toContainText("cut short by Readmoo's CSV export, which keeps only the first 150 characters");
+    await expect(page.locator("#library")).not.toContainText("cut short by Readmoo");
   });
-
-  test("an import with nothing cut adds no note", async ({ page }) => {
+  test("the cut-short window closes with OK or Esc, and also comes after a clicked-away chameleon", async ({ page }) => {
+    await open(page);
+    await page.setInputFiles("#csvInput", [CSV_A]); // 1 cut short
+    await page.click(".modal [data-ok]");
+    await dismissHop(page);
+    const popup = page.getByTestId("trunc-popup");
+    await expect(page.getByTestId("trunc-count")).toHaveText("1 highlight in this import was cut short and tagged #truncated.");
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    expect(await state<string>(page, "s => s.mode.type")).toBe("book"); // stays on the imported book
+  });
+  test("an import with nothing cut shows no window", async ({ page }) => {
     await open(page);
     const csv = "章節,劃線時間,劃線內容,註記\n1,2025-01-01 10:00,一句完整的話……,\n";
     await page.setInputFiles("#csvInput", { name: "short.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     await page.click(".modal [data-ok]");
     await expect(page.getByTestId("hop-msg")).toHaveText("+1 new highlight 🎉", { timeout: 5000 });
-    await expect(page.getByTestId("hop-cut")).toHaveCount(0);
+    await expect(page.getByTestId("hop")).toBeHidden({ timeout: 5000 });
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId("trunc-popup")).toHaveCount(0);
     expect(await state<string[]>(page, "s => s.lib.highlights[0].tags")).toEqual([]);
     await expect(page.locator(".slot[data-id] .trunc")).toHaveCount(0);
+  });
+  test("restoring a backup that has #truncated highlights shows no window", async ({ page }) => {
+    await open(page);
+    const lib = JSON.parse(readFileSync(SAMPLE, "utf8"));
+    lib.highlights[0].tags = ["truncated"];
+    await page.setInputFiles("#jsonInput", { name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(lib)) });
+    await expect(page.locator(".slot[data-id]").first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("hop")).toHaveCount(0);
+    await expect(page.getByTestId("trunc-popup")).toHaveCount(0);
   });
 
   test("Cancel imports nothing", async ({ page }) => {

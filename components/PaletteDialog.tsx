@@ -39,7 +39,6 @@ function PaletteBody({ existing, close }: { existing?: Palette; close: () => voi
   return (
     <>
       <h3>{existing ? t("editSetTitle") : t("newSetTitle")}</h3>
-      <p>{t("setIntro")}</p>
       <div className="imp-row" style={{ border: 0, padding: 0, background: "none" }}>
         <label htmlFor="palName">{t("name")}</label>
         <input id="palName" ref={first} value={name} placeholder={t("setNamePlaceholder")} style={{ fontFamily: "var(--sans)" }} onChange={(e) => setName(e.target.value)}
@@ -57,7 +56,6 @@ function PaletteBody({ existing, close }: { existing?: Palette; close: () => voi
         ))}
       </div>
       <button className="btn" data-padd disabled={rows.length >= MAX_COLORS} onClick={() => setRows((rs) => [...rs, rs[rs.length - 1]])}>{t("addColour")}</button>
-      <span className="palhint">{t("colourRange", MIN_COLORS, MAX_COLORS)}</span>
       <div className="foot"><button className="btn" data-x onClick={close}>{t("cancel")}</button><button className="btn primary" data-ok onClick={save}>{t("save")}</button></div>
     </>
   );

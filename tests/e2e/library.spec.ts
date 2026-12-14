@@ -34,7 +34,10 @@ test.describe("library drawer", () => {
     await expect(libRow(page, "tag", "x")).toContainText("# x");
     await expect(libRow(page, "tag", "x").locator(".c")).toHaveText("3");
     await expect(libRow(page, "tag", "y").locator(".c")).toHaveText("1");
-    await expect(lib.locator(".fstat")).toHaveText("Saved in this browser");
+    // the file buttons sit under the tags with no heading or status line of their own
+    await expect(lib).not.toContainText("Library file & backup");
+    await expect(lib).not.toContainText("Saved in this browser");
+    await expect(lib.locator(".fstat")).toHaveCount(0);
   });
 
   test("closes with ×, the scrim and Esc", async ({ page }) => {
@@ -512,8 +515,6 @@ test.describe("library file (auto-save)", () => {
     await fileButton(page, "Save library to a file").click();
     await expect(toast(page)).toHaveText("Library linked. Changes now save to reveal-library.json");
     await expect(dot(page)).toHaveClass(/on/);
-    await expect(page.locator("#library .fstat")).toHaveText("Auto-saving");
-    await expect(page.locator("#library .fstat")).toHaveClass(/on/);
     await expect(page.locator("#library .fhint")).toContainText("Linked to “reveal-library.json”. Every change is written to it automatically. Last saved");
     await expect(page.locator("#brandBtn")).toHaveAttribute("title", /auto-saving to reveal-library\.json/);
     let w = await lastWrite(page);
@@ -537,7 +538,7 @@ test.describe("library file (auto-save)", () => {
     await fileButton(page, "Stop auto-saving").click();
     await expect(toast(page)).toHaveText("Stopped auto-saving. The file itself is untouched.");
     await expect(dot(page)).not.toHaveClass(/on|warn/);
-    await expect(page.locator("#library .fstat")).toHaveText("Saved in this browser");
+    await expect(page.locator("#library .fhint")).toContainText("Link your library to a .json file");
     await expect(fileButton(page, "Stop auto-saving")).toHaveCount(0);
     await page.click("[data-lib=new-folder]");
     await prompt(page, "Not written");
@@ -555,7 +556,6 @@ test.describe("library file (auto-save)", () => {
     await page.click("[data-lib=new-folder]");
     await prompt(page, "While offline");
     await expect(dot(page)).toHaveClass(/warn/);
-    await expect(page.locator("#library .fstat")).toHaveText("Needs permission");
     await expect(page.locator("#library .fhint")).toContainText("the browser needs your permission again");
     await expect(page.locator("#brandBtn")).toHaveAttribute("title", /click to reconnect reveal-library\.json/);
     expect((await lastWrite(page)).n).toBe(1);

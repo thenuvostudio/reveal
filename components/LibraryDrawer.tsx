@@ -184,7 +184,6 @@ export default function LibraryDrawer() {
   fileItems.push("-", { label: t("downloadBackup"), run: A.downloadBackup }, { label: t("restoreMenu"), run: () => bus.pickJSON?.() });
   if (file.handle) fileItems.push("-", { label: t("stopAutoSave"), run: async () => { await useApp.getState().unlinkFile(); toast(t("stoppedAutoSave")); } });
   fileItems.push("-", { label: t("wipeMenu"), danger: true, run: A.wipeLibrary });
-  const fst = file.handle ? (file.ok ? "on" : "warn") : "";
   const fhint = file.handle
     ? (file.ok ? t("linkedOk", file.handle.name) + (file.lastSave ? t("lastSaved", file.lastSave.toLocaleTimeString(localeTag())) : "") : t("linkedNeedsPermission", file.handle.name))
     : (fsSupported() ? t("linkHint") : "");
@@ -208,7 +207,6 @@ export default function LibraryDrawer() {
             ? [row, <div key="trunc-help" className="taghelp" data-testid="trunc-help">{t("truncTagHelp", READMOO_CUT_AT)}</div>]
             : [row]) : <div className="lempty">{t("noTags")}</div>}
           <div id="fileSec">
-            <div className="lsec"><span>{t("fileSection")}</span><span className={`fstat ${fst}`}><i />{file.handle ? (file.ok ? t("fileAutoSaving") : t("fileNeedsPermission")) : t("fileInBrowser")}</span></div>
             {fhint && <div className="fhint">{fhint}</div>}
             <div className="fbtns">
               {fileItems.map((it, i) => it === "-" ? <hr key={i} /> : <button key={i} className={`dbtn ${it.danger ? "danger" : ""}`} data-file={i} onClick={it.run}>{it.label}</button>)}

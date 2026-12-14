@@ -478,6 +478,7 @@ test.describe("colour sets", () => {
     await page.locator(".overlay [data-set-new]").click();
     await expect(page.locator("#palName")).toBeFocused();
     await expect(page.locator("#palRows .palrow")).toHaveCount(2);
+    await expect(dialog(page).locator("p, .palhint")).toHaveCount(0); // no help text: the editor explains itself
     await dialog(page).locator("[data-x]").click(); // Cancel adds nothing, and the folder dialog is still open
     await expect(dialog(page).locator("h3")).toHaveText("Folder colour");
     expect(await custom(page)).toEqual([]);

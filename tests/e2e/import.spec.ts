@@ -129,6 +129,28 @@ test.describe("import dialog", () => {
     await page.setInputFiles("#csvInput", [{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") }]);
     await expect(page.getByTestId("toast")).toHaveText("Please choose .csv files exported from Readmoo.");
   });
+  test("rows a file lists twice are counted as repeats, not as already in the library", async ({ page }) => {
+    await open(page);
+    const csv = "章節,劃線時間,劃線內容,註記\n1,2025-01-01 10:00,同一句話。,\n1,2025-01-01 10:00,同一句話。,\n1,2025-01-01 10:05,另一句。,\n";
+    await page.setInputFiles("#csvInput", { name: "twice.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await expect(page.locator("[data-info='0']")).toHaveText("3 highlights · 2 new · 1 repeated in your files · new book");
+    await page.click(".modal [data-ok]");
+    await expect(page.locator(".hop .sub")).toHaveText("1 repeated in your files was skipped", { timeout: 5000 });
+    await expect(page.getByTestId("hop")).not.toContainText("already in your library");
+    expect(await state<number>(page, "s => s.lib.highlights.length")).toBe(2);
+  });
+  test("two files with the same book title: the dialog says so, and the overlap counts as repeats", async ({ page }) => {
+    await open(page);
+    const csv = readFileSync(CSV_A);
+    await page.setInputFiles("#csvInput", [{ name: "peak.csv", mimeType: "text/csv", buffer: csv }, { name: "peak again.csv", mimeType: "text/csv", buffer: csv }]);
+    await page.fill("input[data-i='0']", "峰頂小屋");
+    await page.fill("input[data-i='1']", "峰頂小屋");
+    await expect(page.locator("[data-info='0']")).toHaveText("35 highlights · 35 new · new book");
+    await expect(page.locator("[data-info='1']")).toHaveText("35 highlights · 0 new · 35 repeated in your files · same book as “peak.csv”");
+    await page.click(".modal [data-ok]");
+    await expect(page.locator(".hop .sub")).toHaveText("35 repeated in your files were skipped", { timeout: 5000 });
+    expect(await state<number>(page, "s => s.lib.highlights.length")).toBe(35);
+  });
   test("re-importing the same file adds nothing and says so", async ({ page }) => {
     await open(page);
     await importBoth(page);

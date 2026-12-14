@@ -90,8 +90,8 @@ export const en = {
   importTopLevel: "— Top level (no folder)",
   importExistingStay: "Books that already exist stay where they are.",
   importTitleFrom: (file: string) => `Book title — from “${file}”`,
-  importInfo: (total: number, fresh: number, exists: boolean) => (
-    <>{total} highlights · <b>{fresh} new</b>{total - fresh ? ` · ${total - fresh} already in library` : ""}{exists ? " · adds to existing book" : " · new book"}</>
+  importInfo: (total: number, fresh: number, inLibrary: number, repeat: number, exists: boolean, sameAs: string | null) => (
+    <>{total} highlights · <b>{fresh} new</b>{inLibrary ? ` · ${inLibrary} already in library` : ""}{repeat ? ` · ${repeat} repeated in your files` : ""}{sameAs ? ` · same book as “${sameAs}”` : exists ? " · adds to existing book" : " · new book"}</>
   ),
   importBtn: "Import",
   dropToImport: "Drop CSV files to import",
@@ -111,6 +111,7 @@ export const en = {
   hopUpToDate: "Already up to date",
   hopImporting: "Importing your highlights…",
   hopSkipped: (n: number) => `${n} already in your library ${s(n, "was", "were")} skipped`,
+  hopRepeated: (n: number) => `${n} repeated in your files ${s(n, "was", "were")} skipped`,
   hopHappy: "Happy reading!",
 
   /* feed */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isReadmooCut, looksTruncated, TRUNC_TAG } from "@/lib/text";
-import { deleteFolder, emptyLib, importRows, mergeLib, moveItem, newCount, renameBook, renameTag, removeTag, validateLib, booksUnder } from "@/lib/library";
+import { deleteFolder, emptyLib, importRows, mergeLib, moveItem, newCount, previewImport, renameBook, renameTag, removeTag, validateLib, booksUnder } from "@/lib/library";
 import type { CsvRow, Library } from "@/lib/types";
 
 const rows = (n: number, prefix = "q"): CsvRow[] => Array.from({ length: n }, (_, i) => ({ chapter: String(1 + (i % 3)), date: `2025-01-0${1 + (i % 9)}`, text: `${prefix} ${i}`, readmooNote: "" }));
@@ -13,6 +13,24 @@ describe("importRows", () => {
     expect(importRows(lib, "Book", rows(7))).toMatchObject({ added: 2, dup: 5 });
     expect(lib.books).toHaveLength(1);
     expect(lib.highlights).toHaveLength(7);
+  });
+  it("counts a row the file lists twice as a repeat, not as already in the library", () => {
+    const lib = emptyLib();
+    const twice = [...rows(3), rows(3)[1]];
+    expect(previewImport(lib, "Book", twice)).toEqual({ fresh: 3, inLibrary: 0, repeat: 1 });
+    expect(importRows(lib, "Book", twice)).toMatchObject({ added: 3, dup: 0, repeat: 1 });
+    expect(lib.highlights).toHaveLength(3);
+  });
+  it("counts a second file of the same book in one import as repeats, and keeps real duplicates apart", () => {
+    const lib = emptyLib();
+    importRows(lib, "Book", rows(2));
+    const batch = new Set<string>();
+    expect(importRows(lib, "Book", rows(4), null, batch)).toMatchObject({ added: 2, dup: 2, repeat: 0 });
+    expect(importRows(lib, "Book", rows(5), null, batch)).toMatchObject({ added: 1, dup: 2, repeat: 2 });
+    // the preview agrees, given the earlier file's rows
+    const lib2 = emptyLib();
+    importRows(lib2, "Book", rows(2));
+    expect(previewImport(lib2, "Book", rows(5), rows(4))).toEqual({ fresh: 1, inLibrary: 2, repeat: 2 });
   });
   it("tags highlights Readmoo cut short (exactly 150 characters, then ...), and only those", () => {
     const lib = emptyLib();

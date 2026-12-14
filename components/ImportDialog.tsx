@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/store/app";
 import { decodeBuffer, readmooRows, titleFromFilename } from "@/lib/csv";
-import { bookById, folderOptionList, importRows, newCount } from "@/lib/library";
+import { bookById, folderOptionList, importRows, previewImport } from "@/lib/library";
 import type { CsvRow } from "@/lib/types";
 import { openDialog } from "./dialogs";
 import { toast } from "./toast";
@@ -20,20 +20,23 @@ function ImportBody({ items, close }: { items: Item[]; close: () => void }) {
   useEffect(() => { first.current?.focus(); first.current?.select(); }, []);
   const ok = items.some((i) => !i.error);
   const t = useT();
+  const titleOf = (i: number) => titles[i].trim() || items[i].title;
+  const usable = (j: number) => !items[j].error && !!items[j].rows;
 
   const doImport = () => {
     const st = useApp.getState();
-    let added = 0, dup = 0, cut = 0, lastBook: string | null = null;
+    let added = 0, dup = 0, repeat = 0, cut = 0, lastBook: string | null = null;
+    const batch = new Set<string>();
     items.forEach((it, i) => {
       if (it.error || !it.rows) return;
-      const r = importRows(st.lib, titles[i].trim() || it.title, it.rows, folder || null);
-      added += r.added; dup += r.dup; cut += r.cut; lastBook = r.bookId;
+      const r = importRows(st.lib, titleOf(i), it.rows, folder || null, batch);
+      added += r.added; dup += r.dup; repeat += r.repeat; cut += r.cut; lastBook = r.bookId;
     });
     close();
     st.clearSearch();
     if (lastBook) useApp.setState({ mode: { type: "book", id: lastBook, seed: 0 } });
     st.commit({ kind: "top" });
-    st.celebrateImport(added, dup, cut);
+    st.celebrateImport(added, dup, cut, repeat);
   };
 
   return (
@@ -54,13 +57,17 @@ function ImportBody({ items, close }: { items: Item[]; close: () => void }) {
       {items.map((it, i) => {
         if (it.error) return <div key={i} className="imp-row err"><b>{it.name}</b><div className="imp-info" style={{ color: "#b3261e" }}>{it.error}</div></div>;
         const title = titles[i];
-        const n = newCount(lib, title, it.rows!), exists = lib.books.some((b) => b.title === title.trim());
+        // files above that go into the same book: their highlights are not new to this one
+        const same = items.map((_, j) => j).filter((j) => j < i && usable(j) && titleOf(j) === titleOf(i));
+        const p = previewImport(lib, titleOf(i), it.rows!, same.flatMap((j) => items[j].rows!));
+        const exists = lib.books.some((b) => b.title === titleOf(i));
+        const sameAs = same.length ? items[same[0]].name : null;
         return (
           <div key={i} className="imp-row">
             <label htmlFor={`imp-${i}`}>{t("importTitleFrom", it.name)}</label>
             <input id={`imp-${i}`} data-i={i} ref={i === items.findIndex((x) => !x.error) ? first : undefined} list="booklist" value={title}
               onChange={(e) => setTitles((ts) => ts.map((x, j) => (j === i ? e.target.value : x)))} onKeyDown={(e) => { if (e.key === "Enter") doImport(); }} />
-            <div className="imp-info" data-info={i}>{t("importInfo", it.rows!.length, n, exists)}</div>
+            <div className="imp-info" data-info={i}>{t("importInfo", it.rows!.length, p.fresh, p.inLibrary, p.repeat, exists, sameAs)}</div>
             <div className="preview">“{it.rows![it.rows!.length - 1].text.split("\n")[0]}”</div>
           </div>
         );

@@ -54,7 +54,7 @@ export interface AppState {
   navSeq: number;
   drawer: null | "settings" | "library";
   file: { handle: FsHandle | null; ok: boolean; lastSave: Date | null };
-  celebrate: { added: number; dup: number; cut: number; seq: number } | null;
+  celebrate: { added: number; dup: number; cut: number; repeat: number; seq: number } | null;
 
   init(): Promise<void>;
   commit(nav?: Nav): void;
@@ -68,7 +68,7 @@ export interface AppState {
   setFilter(f: Filter): void;
   setDrawer(d: AppState["drawer"]): void;
   replaceLib(lib: Library): void;
-  celebrateImport(added: number, dup: number, cut?: number): void;
+  celebrateImport(added: number, dup: number, cut?: number, repeat?: number): void;
   flush(): void;
   linkNewFile(): Promise<string | null>;
   openLibraryFile(merge: (count: number) => Promise<"merge" | "replace" | null>): Promise<string | null>;
@@ -227,7 +227,7 @@ export const useApp = create<AppState>()((set, get) => {
       get().commit({ kind: "top" });
     },
 
-    celebrateImport(added, dup, cut = 0) { set({ celebrate: { added, dup, cut, seq: (get().celebrate?.seq || 0) + 1 } }); },
+    celebrateImport(added, dup, cut = 0, repeat = 0) { set({ celebrate: { added, dup, cut, repeat, seq: (get().celebrate?.seq || 0) + 1 } }); },
 
     flush() {
       if (!savePending) return;

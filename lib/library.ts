@@ -161,15 +161,29 @@ export function sortHls(arr: Highlight[], mode: SortMode): Highlight[] {
 }
 
 /* ---------- import ---------- */
-export function newCount(lib: Library, title: string, rows: CsvRow[]): number {
+/** What importing `rows` into the book with this title would do. `earlier`: rows of files above in the same import
+ *  that go into the same book, so their highlights count as repeats rather than new. */
+export function previewImport(lib: Library, title: string, rows: CsvRow[], earlier: CsvRow[] = []) {
   const b = lib.books.find((x) => x.title === title.trim());
-  if (!b) return rows.length;
-  const keys = new Set(hlsOf(lib, b.id).map((h) => hlKey(b.id, h)));
-  return rows.filter((r) => !keys.has(hlKey(b.id, r))).length;
+  const id = b?.id ?? "";
+  const inLib = new Set(b ? hlsOf(lib, b.id).map((h) => hlKey(id, h)) : []);
+  const seen = new Set(earlier.map((r) => hlKey(id, r)).filter((k) => !inLib.has(k)));
+  let fresh = 0, inLibrary = 0, repeat = 0;
+  for (const r of rows) {
+    const k = hlKey(id, r);
+    if (inLib.has(k)) inLibrary++;
+    else if (seen.has(k)) repeat++;
+    else { fresh++; seen.add(k); }
+  }
+  return { fresh, inLibrary, repeat };
 }
+export const newCount = (lib: Library, title: string, rows: CsvRow[]): number => previewImport(lib, title, rows).fresh;
 
-/** Adds rows to the book with this title (creating it, in `folderId`, if needed). Mutates `lib`. */
-export function importRows(lib: Library, title: string, rows: CsvRow[], folderId: string | null = null) {
+/** Adds rows to the book with this title (creating it, in `folderId`, if needed). Mutates `lib`.
+ *  A row already in the book counts as `dup` if it was there before this import, or as `repeat` if it came in earlier
+ *  in this same import (the file lists it twice, or another file of this import is the same book). `batch` collects the
+ *  ids added, and is shared by the files of one import. */
+export function importRows(lib: Library, title: string, rows: CsvRow[], folderId: string | null = null, batch: Set<string> = new Set()) {
   let b = lib.books.find((x) => x.title === title);
   const now = new Date().toISOString();
   if (!b) {
@@ -179,7 +193,7 @@ export function importRows(lib: Library, title: string, rows: CsvRow[], folderId
   }
   b.lastImported = now;
   const existing = new Map(hlsOf(lib, b.id).map((h) => [hlKey(b!.id, h), h] as const));
-  let added = 0, dup = 0, cut = 0;
+  let added = 0, dup = 0, repeat = 0, cut = 0;
   const base = Date.now();
   rows.forEach((r, idx) => {
     const k = hlKey(b!.id, r);
@@ -187,7 +201,8 @@ export function importRows(lib: Library, title: string, rows: CsvRow[], folderId
     if (ex) {
       // refresh Readmoo's own note if it changed; never touch the user's note, tags or edits
       if (r.readmooNote && ex.readmooNote !== r.readmooNote) ex.readmooNote = r.readmooNote;
-      dup++;
+      if (batch.has(ex.id)) repeat++;
+      else dup++;
       return;
     }
     // a highlight Readmoo cut short gets a tag, so the reader can find them all and fetch the full text
@@ -196,9 +211,10 @@ export function importRows(lib: Library, title: string, rows: CsvRow[], folderId
     const h: Highlight = { id: uid(), bookId: b!.id, chapter: r.chapter, date: r.date, text: r.text, readmooNote: r.readmooNote, note: "", tags: isCut ? [TRUNC_TAG] : [], order: base + idx, importedAt: now };
     lib.highlights.push(h);
     existing.set(k, h);
+    batch.add(h.id);
     added++;
   });
-  return { added, dup, cut, bookId: b.id };
+  return { added, dup, repeat, cut, bookId: b.id };
 }
 
 /* ---------- edits that touch several records ---------- */

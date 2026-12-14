@@ -87,8 +87,8 @@ export const zhTW: Messages = {
   importTopLevel: "— 最上層（不放資料夾）",
   importExistingStay: "已有的書會留在原位。",
   importTitleFrom: (file) => `書名 —— 來自「${file}」`,
-  importInfo: (total, fresh, exists) => (
-    <>{total} 則劃線 · <b>{fresh} 則新的</b>{total - fresh ? ` · ${total - fresh} 則已在書庫` : ""}{exists ? " · 加進已有的書" : " · 新書"}</>
+  importInfo: (total, fresh, inLibrary, repeat, exists, sameAs) => (
+    <>{total} 則劃線 · <b>{fresh} 則新的</b>{inLibrary ? ` · ${inLibrary} 則已在書庫` : ""}{repeat ? ` · ${repeat} 則在檔案中重複` : ""}{sameAs ? ` · 與「${sameAs}」是同一本書` : exists ? " · 加進已有的書" : " · 新書"}</>
   ),
   importBtn: "匯入",
   dropToImport: "放開即可匯入 CSV 檔案",
@@ -108,6 +108,7 @@ export const zhTW: Messages = {
   hopUpToDate: "已經是最新的了",
   hopImporting: "正在匯入你的劃線…",
   hopSkipped: (n) => `${n} 則已在書庫中，已略過`,
+  hopRepeated: (n) => `${n} 則在檔案中重複，已略過`,
   hopHappy: "閱讀愉快！",
 
   /* feed */

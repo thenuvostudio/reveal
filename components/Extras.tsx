@@ -46,7 +46,8 @@ export function Hop() {
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [celebrate]);
   if (phase === "off" || !celebrate) return null;
-  const { added, dup } = celebrate;
+  const { added, dup, repeat } = celebrate;
+  const skipped = [dup ? t("hopSkipped", dup) : "", repeat ? t("hopRepeated", repeat) : ""].filter(Boolean);
   const sparks = [[12, 30, 0], [82, 22, 0.08], [6, 62, 0.16], [90, 58, 0.05], [30, 6, 0.12], [68, 8, 0.2]];
   const done = phase === "done" || phase === "out";
   return (
@@ -57,7 +58,7 @@ export function Hop() {
         {sparks.map(([x, y, d], i) => <span key={i} className="spark" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />)}
       </div>
       <div className="msg" data-testid="hop-msg">{done ? (added ? t("hopAdded", added) : t("hopUpToDate")) : t("hopImporting")}</div>
-      <div className="sub">{done ? (dup ? t("hopSkipped", dup) : added ? t("hopHappy") : "") : ""}</div>
+      <div className="sub">{done ? (skipped.length ? skipped.map((x, i) => <div key={i}>{x}</div>) : added ? t("hopHappy") : "") : ""}</div>
     </div>
   );
 }

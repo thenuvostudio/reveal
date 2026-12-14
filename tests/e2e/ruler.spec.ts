@@ -14,8 +14,8 @@ async function recordModes(page: Page) {
   });
 }
 const modes = (page: Page) => page.evaluate(() => (window as unknown as { __modes: string[] }).__modes);
-/** One notch of the mouse wheel over the ruler. */
-const wheel = (page: Page, notches = 1) => page.mouse.wheel(0, 60 * notches);
+/** One click of the mouse wheel over the ruler (120 px, as Chrome reports one). */
+const wheel = (page: Page, dir = 1) => page.mouse.wheel(0, 120 * dir);
 
 test.describe("ruler contents", () => {
   test("lists folders with their books, loose books and tags, with counts; Random and All are not on it", async ({ page }) => {
@@ -166,13 +166,36 @@ test.describe("choosing", () => {
     await expectPage(page, 0);
   });
 
+  test("one wheel click moves one book, however big it is", async ({ page }) => {
+    await seed(page);
+    await openRuler(page);
+    const labels = await rulerLabels(page);
+    await page.mouse.wheel(0, 240);
+    await expect(page.locator("#tape .tick.cur .lb")).toHaveText(labels[1]);
+  });
+
+  test("a trackpad swipe, coasting included, moves one book", async ({ page }) => {
+    await seed(page);
+    await openRuler(page);
+    const labels = await rulerLabels(page);
+    // sent from the page, a frame apart like a real trackpad (page.mouse.wheel calls can be 100 ms apart)
+    await page.evaluate(async () => {
+      const el = document.getElementById("ruler")!;
+      for (const d of [4, 12, 30, 60, 45, 30, 20, 12, 6, 3]) {
+        el.dispatchEvent(new WheelEvent("wheel", { deltaY: d, bubbles: true, cancelable: true }));
+        await new Promise((r) => setTimeout(r, 16));
+      }
+    });
+    await expect(page.locator("#tape .tick.cur .lb")).toHaveText(labels[1]);
+  });
+
   test("scrolling back to where you started loads nothing", async ({ page }) => {
     await seed(page);
     await goTo(page, "book", "bC");
     await recordModes(page);
     await openRuler(page);
-    await wheel(page, 2);
-    await page.mouse.wheel(0, -120);
+    await wheel(page);
+    await wheel(page, -1);
     await expect(page.locator("#tape .tick.cur .lb")).toHaveText("Book C");
     await page.waitForTimeout(700);
     expect(await modes(page)).toEqual([]);

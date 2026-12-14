@@ -7,6 +7,7 @@ import { bookById } from "@/lib/library";
 import { bus } from "./bus";
 import { toast } from "./toast";
 import { t, useT } from "@/lib/i18n";
+import { wheelState, wheelStep } from "@/lib/wheel";
 
 const SETTLE_MS = 450; // after the last scroll step, wait this long before loading the new selection
 const mod = (a: number, m: number) => ((a % m) + m) % m;
@@ -40,7 +41,7 @@ export default function Ruler() {
   const lockPos = useRef({ x: -99, y: -99 });
   const lastPtr = useRef({ x: -99, y: -99 });
   const drag = useRef<{ x: number; acc: number; moved: boolean } | null>(null);
-  const wheelAcc = useRef(0);
+  const wheel = useRef(wheelState());
   const state = useRef({ open: false, engaged: false });
   state.current = { open, engaged };
 
@@ -132,8 +133,8 @@ export default function Ruler() {
     const onWheel = (e: WheelEvent) => {
       if (!state.current.engaged) return;
       e.preventDefault();
-      wheelAcc.current += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      while (Math.abs(wheelAcc.current) >= 60) { const d = Math.sign(wheelAcc.current); step(d); wheelAcc.current -= 60 * d; }
+      const d = wheelStep(wheel.current, Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX, e.deltaMode, e.timeStamp);
+      if (d) step(d);
     };
     // the tab too: right after it opens the ruler it is still sliding away under the pointer, and a wheel turn
     // landing on it was lost

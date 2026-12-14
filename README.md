@@ -27,3 +27,6 @@ Nothing is uploaded: the website never sees your highlights.
 
 - **Download a backup:** Library → **Download backup (.json)** to move your library to another browser or device.
 - **Restore:** drop the `.json` file onto the window, or Library → **Restore or merge from backup**.
+
+## Disclaimer
+Reveal is an independent project. It is not affiliated with, endorsed by, or sponsored by Readmoo. Readmoo is a trademark of its owner.
